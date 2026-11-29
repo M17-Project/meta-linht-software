@@ -25,7 +25,7 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils)
 - **linht-chargerd**: Daemon for the BQ25792 charger: charger watchdog, charge voltage, battery readings and estimates and quiet leases on the system D-Bus (`org.m17project.linht.Charger1`). Enabled at boot. Configuration in `/etc/linht/chargerd.conf`
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`chargerd/`)
-- **linht-gnssd**: Daemon for the LG77L GNSS receiver on `/dev/ttyLP2`: position, time and satellites on the system D-Bus (`org.m17project.linht.Gnss1`), NMEA pass-through in `/run/linht-gnssd/`, system clock and RTC from GNSS. Installed but **not enabled** at boot while the FART field logger still opens `/dev/ttyLP2` itself (`systemctl enable --now linht-gnssd` to use it). Configuration in `/etc/linht/gnssd.conf`
+- **linht-gnssd**: Daemon for the LG77L GNSS receiver on `/dev/ttyLP2`: position, time and satellites on the system D-Bus (`org.m17project.linht.Gnss1`), NMEA pass-through in `/run/linht-gnssd/`, system clock and RTC from GNSS. Enabled at boot. Configuration in `/etc/linht/gnssd.conf`
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`gnssd/`)
 - **linht-web**: Lightweight web-based management interface (terminal, file manager, container management)
   - Source: [OE3ANC/linht-web](https://github.com/OE3ANC/linht-web)
