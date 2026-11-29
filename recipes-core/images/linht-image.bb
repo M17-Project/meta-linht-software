@@ -51,6 +51,8 @@ IMAGE_INSTALL += "\
     psplash \
     linht-web \
     linht-utils \
+    linht-chargerd \
+    linht-gnssd \
     linht-share \
     linht-environment \
     evtest \

@@ -23,6 +23,10 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils)
 - **linht-soapy**: SoapySDR driver for LinHT (SX1255 over ZMQ)
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils)
+- **linht-chargerd**: Daemon for the BQ25792 charger: charger watchdog, charge voltage, battery readings and estimates and quiet leases on the system D-Bus (`org.m17project.linht.Charger1`). Enabled at boot. Configuration in `/etc/linht/chargerd.conf`
+  - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`chargerd/`)
+- **linht-gnssd**: Daemon for the LG77L GNSS receiver on `/dev/ttyLP2`: position, time and satellites on the system D-Bus (`org.m17project.linht.Gnss1`), NMEA pass-through in `/run/linht-gnssd/`, system clock and RTC from GNSS. Installed but **not enabled** at boot while the FART field logger still opens `/dev/ttyLP2` itself (`systemctl enable --now linht-gnssd` to use it). Configuration in `/etc/linht/gnssd.conf`
+  - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`gnssd/`)
 - **linht-web**: Lightweight web-based management interface (terminal, file manager, container management)
   - Source: [OE3ANC/linht-web](https://github.com/OE3ANC/linht-web)
 - **linht-share**: Shared resource files for the LinHT
@@ -98,7 +102,7 @@ meta-linht-software/
 │   ├── linht-environment/                  # Environment variables and aliases
 │   ├── networkd-usb0-restart/              # usb0 networkd restart service
 │   ├── psplash/                            # Boot splash screen
-│   └── systemd/                            # systemd configuration (USB network)
+│   └── systemd/                            # systemd configuration (USB network, power key, no NTP, watchdog)
 ├── recipes-devtools/
 │   ├── pseudo/                             # pseudo 1.9.11 backport (see below)
 │   ├── python/                             # python3 adjustments
@@ -121,6 +125,8 @@ meta-linht-software/
 │   ├── libosmocore/                        # Osmocom core library
 │   ├── libpredict/                         # Satellite orbit prediction
 │   ├── libsx1255/                          # SX1255 transceiver library
+│   ├── linht-chargerd/                     # BQ25792 charger daemon
+│   ├── linht-gnssd/                        # LG77L GNSS daemon
 │   ├── linht-share/                        # LinHT shared resources
 │   ├── linht-utils/                        # LinHT utilities and SoapySDR driver
 │   ├── linht-web/                          # LinHT web manager
@@ -153,6 +159,7 @@ The [linht-image.bb](recipes-core/images/linht-image.bb) provides a complete sys
 
 ### LinHT software
 - **linht-utils**, **linht-web**, **linht-share**, **linht-environment**
+- **linht-chargerd**, **linht-gnssd**
 - **m17-packet**, **gr-m17**, **libm17**, **libm17-t9**
 - **liblinht-ctrl**, **libsx1255**, **linht-soapy**
 
@@ -193,6 +200,9 @@ Most libraries are also installed with their `-dev` packages so applications can
 
 ### Audio configuration
 - **ALSA**: Complete audio subsystem
+
+### Hardware watchdog
+- systemd feeds the i.MX93 watchdog (`/dev/watchdog0`) with `RuntimeWatchdogSec=30s`, from `/usr/lib/systemd/system.conf.d/10-linht-watchdog.conf`. A hung SoC resets after 30 s instead of leaving the charger in HIZ (a quiet lease of linht-chargerd), which the charger's own watchdog does not undo
 
 ### Development environment
 - **Cross-compilation**: Full SDK and development tools
