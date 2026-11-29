@@ -25,11 +25,15 @@ do_compile() {
     # Fix the hardcoded include path in Makefile
     sed -i 's|-I/usr/include/libdrm|-I${STAGING_INCDIR}/libdrm -I${STAGING_INCDIR}/drm|g' Makefile
     
+    # CUSTOM_LDFLAGS, not LDFLAGS: a LDFLAGS on the command line overrides
+    # the Makefile's own LDFLAGS, which carry -soname libraylib.so.550.
+    # Without a SONAME, programs linked against raylib record a NEEDED
+    # entry for the unversioned libraylib.so, which only raylib-dev ships.
     oe_runmake PLATFORM=PLATFORM_DRM RAYLIB_LIBTYPE=SHARED \
                CC="${CC}" \
                AR="${AR}" \
                RANLIB="${RANLIB}" \
-               LDFLAGS="${LDFLAGS} -L${STAGING_LIBDIR}"
+               CUSTOM_LDFLAGS="${LDFLAGS} -L${STAGING_LIBDIR}"
 }
 
 do_install() {
@@ -38,8 +42,8 @@ do_install() {
     
     # Install raylib library
     install -m 0644 ${S}/src/libraylib.so.5.5.0 ${D}${libdir}/
-    ln -sf libraylib.so.5.5.0 ${D}${libdir}/libraylib.so.5
-    ln -sf libraylib.so.5 ${D}${libdir}/libraylib.so
+    ln -sf libraylib.so.5.5.0 ${D}${libdir}/libraylib.so.550
+    ln -sf libraylib.so.550 ${D}${libdir}/libraylib.so
     
     # Install raylib headers
     install -m 0644 ${S}/src/raylib.h ${D}${includedir}/
