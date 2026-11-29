@@ -115,6 +115,8 @@ meta-linht-software/
 │   └── raylib/                             # raylib + raygui
 ├── recipes-multimedia/
 │   └── sox/                                # SoX audio tool
+├── recipes-navigation/
+│   └── gpsd/                               # gpsd on the linht-gnssd NMEA pass-through
 ├── recipes-support/
 │   ├── codec2/                             # Codec2 speech codec
 │   ├── codec2-native/                      # Native codec2 tools
@@ -180,7 +182,7 @@ The [linht-image.bb](recipes-core/images/linht-image.bb) provides a complete sys
 
 ### Hardware interface
 - **libgpiod**: GPIO device library
-- **gpsd**: GNSS daemon
+- **gpsd**: Reads the NMEA pass-through of linht-gnssd (`/run/linht-gnssd/nmea`, read only with `-b`), so it has data only while linht-gnssd runs. Set in `/etc/default/gpsd.machine`
 - **fbida**: Framebuffer image viewer
 
 ### Radio and SDR tools

@@ -1,0 +1,13 @@
+# gpsd settings for LinHT. /etc/default/gpsd points here (update-alternatives,
+# above the stock gpsd.default of the gpsd package).
+#
+# linht-gnssd owns the LG77L on /dev/ttyLP2 and holds its flock. gpsd reads
+# the NMEA pass-through of the daemon instead. -b keeps gpsd read only: it
+# must not configure the receiver (linht-gnssd drops what readers write).
+# While linht-gnssd is not running the pty does not exist and gpsd has no
+# device. gpsd is socket activated and starts at the first client.
+START_DAEMON="true"
+GPSD_OPTIONS="-n -b"
+DEVICES="/run/linht-gnssd/nmea"
+USBAUTO="true"
+GPSD_SOCKET="/run/gpsd.sock"
