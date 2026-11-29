@@ -1,0 +1,21 @@
+# The persistent part of /var/log: the journal (50-linht-journal.conf).
+# /var/log points to /var/volatile/log, a tmpfs, so the journal directory is
+# bind-mounted there from /var/lib/journal-persistent on the root filesystem.
+# It must be in place before systemd-journal-flush.service moves the journal
+# from /run/log/journal to /var/log/journal.
+[Unit]
+Description=Persistent journal directory
+DefaultDependencies=no
+Conflicts=umount.target
+Before=local-fs.target umount.target systemd-journal-flush.service
+After=var-volatile.mount
+RequiresMountsFor=/var/volatile /var/lib/journal-persistent
+
+[Mount]
+What=/var/lib/journal-persistent
+Where=/var/volatile/log/journal
+Type=none
+Options=bind
+
+[Install]
+WantedBy=local-fs.target
