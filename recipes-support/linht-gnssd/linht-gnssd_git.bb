@@ -20,10 +20,9 @@ inherit systemd
 DEPENDS = "systemd"
 
 SYSTEMD_SERVICE:${PN} = "linht-gnssd.service"
-# Not enabled at boot yet: the FART field logger still opens /dev/ttyLP2
-# itself, and the daemon would take the tty lock first. Switch to "enable"
-# once the logger reads /run/linht-gnssd/nmea or the D-Bus properties.
-SYSTEMD_AUTO_ENABLE = "disable"
+# Enabled at boot, so the clock and the AB1805 RTC follow GNSS in every mode.
+# The FART field logger reads GNSS over D-Bus (FART v2026.11.24 and later).
+SYSTEMD_AUTO_ENABLE = "enable"
 
 EXTRA_OEMAKE = "CC='${CC}' CFLAGS='${CFLAGS}' LDFLAGS='${LDFLAGS}'"
 
