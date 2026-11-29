@@ -102,6 +102,7 @@ meta-linht-software/
 │   ├── linht-environment/                  # Environment variables and aliases
 │   ├── networkd-usb0-restart/              # usb0 networkd restart service
 │   ├── psplash/                            # Boot splash screen
+│   ├── rtc1-hctosys/                       # System clock from the battery-backed RTC
 │   └── systemd/                            # systemd configuration (USB network, power key, no NTP, watchdog)
 ├── recipes-devtools/
 │   ├── pseudo/                             # pseudo 1.9.11 backport (see below)
@@ -159,7 +160,7 @@ The [linht-image.bb](recipes-core/images/linht-image.bb) provides a complete sys
 
 ### LinHT software
 - **linht-utils**, **linht-web**, **linht-share**, **linht-environment**
-- **linht-chargerd**, **linht-gnssd**
+- **linht-chargerd**, **linht-gnssd**, **rtc1-hctosys**
 - **m17-packet**, **gr-m17**, **libm17**, **libm17-t9**
 - **liblinht-ctrl**, **libsx1255**, **linht-soapy**
 
@@ -200,6 +201,10 @@ Most libraries are also installed with their `-dev` packages so applications can
 
 ### Audio configuration
 - **ALSA**: Complete audio subsystem
+
+### Time
+- No NTP client: `systemd-timesyncd` is disabled and masked, LinHT has no permanent uplink
+- **rtc1-hctosys** sets the system clock early at boot from `/dev/rtc1`, the AB1805 on the SoM, which the battery pack keeps running. The kernel only reads `rtc0`, the BBNSM of the i.MX93, which has no backup supply. linht-gnssd keeps `rtc1` right from GNSS while it runs. With the pack out or empty the AB1805 loses its time, and the clock stays at the systemd build time until linht-gnssd sets it
 
 ### Hardware watchdog
 - systemd feeds the i.MX93 watchdog (`/dev/watchdog0`) with `RuntimeWatchdogSec=30s`, from `/usr/lib/systemd/system.conf.d/10-linht-watchdog.conf`. A hung SoC resets after 30 s instead of leaving the charger in HIZ (a quiet lease of linht-chargerd), which the charger's own watchdog does not undo
