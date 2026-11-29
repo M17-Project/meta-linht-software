@@ -51,6 +51,7 @@ IMAGE_INSTALL += "\
     linht-utils \
     linht-chargerd \
     linht-gnssd \
+    rtc1-hctosys \
     linht-share \
     linht-environment \
     evtest \

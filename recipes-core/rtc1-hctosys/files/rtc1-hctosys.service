@@ -1,0 +1,24 @@
+[Unit]
+Description=Set the system clock from the battery-backed RTC (rtc1)
+Documentation=man:hwclock(8)
+# The kernel sets the system clock at boot from rtc0, the BBNSM of the
+# i.MX93, which has no backup supply. rtc1 is the AB1805 on the SoM, kept
+# running by the battery pack and set from GNSS by linht-gnssd.
+DefaultDependencies=no
+ConditionPathExists=/dev/rtc1
+Wants=time-set.target
+Before=time-set.target sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Read only, linht-gnssd is the writer. With the pack out or empty the
+# AB1805 loses its time, and its driver refuses every read until the next
+# write ("Oscillator failure, data is invalid"). That is expected after a
+# pack change, so a failed read does not fail the unit. The clock then
+# stays where systemd put it (its build time) until linht-gnssd sets it.
+ExecStart=-@BASE_SBINDIR@/hwclock --hctosys --utc --noadjfile --rtc=/dev/rtc1
+
+[Install]
+WantedBy=sysinit.target
