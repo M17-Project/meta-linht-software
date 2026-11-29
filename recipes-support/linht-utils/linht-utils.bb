@@ -10,8 +10,8 @@ S = "${WORKDIR}/git"
 
 inherit systemd
 
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib libgpiod raylib cyaml libm17"
-RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib libgpiod raylib cyaml libm17"
+DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 sqlite3"
+RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17"
 
 SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-gui-test.service linht-first-boot.service"  
 SYSTEMD_AUTO_ENABLE = "enable"
@@ -101,7 +101,6 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
                 ${systemd_unitdir}/system/linht-gui-test.service"               
 
-INSANE_SKIP:${PN} = "already-stripped dev-so ldflags file-rdeps"
 
 SRC_URI += "file://linht-first-boot.sh \
             file://linht-first-boot.service \
