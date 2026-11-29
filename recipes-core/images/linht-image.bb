@@ -118,6 +118,12 @@ IMAGE_INSTALL += "\
     libsx1255-dev \
     libm17-t9 \
     libm17-t9-dev \
+    libtetra \
+    libtetra-dev \
+    libtetra-staticdev \
+    openacelp \
+    openacelp-dev \
+    openacelp-staticdev \
     libsndfile1 \
     libsndfile1-dev \
     liblinht-ctrl \

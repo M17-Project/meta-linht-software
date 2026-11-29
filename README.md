@@ -58,6 +58,16 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
   - License: GPL-3.0
   - GNU Radio out-of-tree modules for M17 protocol
 
+### TETRA
+- **libtetra**: TETRA receiver library (DMO, TMO downlink and uplink, call control, SDS, LIP, speech channel decoding to 137-bit frames). Static library, CMake package `libtetra`, and the tools `tetra_demod`, `tetra_rx`, `tetra_gen` and `tetra_tmo_gen`. Built with the crypto support (`TETRA_ENABLE_CRYPTO=ON`, off upstream by default): TEA1/TEA2/TEA3 keystreams, TB5, TA61 identity decryption and the key provider interface that decrypts TMO signalling and speech with keys the application supplies. The tools do not use it. ETSI makes the TETRA algorithms available on a restricted basis, see the [libtetra README](https://github.com/sp5wwp/libtetra#tea-keystream-generation)
+  - Source: [sp5wwp/libtetra](https://github.com/sp5wwp/libtetra)
+  - License: GPL-3.0-or-later, the crypto sources vendored from osmo-tetra AGPL-3.0-or-later
+- **OpenACELP**: Fixed-point ACELP speech codec that interoperates with the TETRA full-rate codec (EN 300 395-2). Static library and the tools `oa_encode` and `oa_decode`
+  - Source: [sp5wwp/OpenACELP](https://github.com/sp5wwp/OpenACELP)
+  - License: GPL-3.0-or-later
+
+Both static libraries are built with `-fPIC`, so they can also be linked into shared objects on the device. A recording decodes to speech with `tetra_demod`, then `tetra_rx -s speech.ser`, then `oa_decode speech.ser speech.raw` (8 kHz 16-bit PCM).
+
 ### Audio codecs and tools
 - **Codec2**: Low-bitrate speech codec
   - Source: [drowe67/codec2](https://github.com/drowe67/codec2)
@@ -128,12 +138,14 @@ meta-linht-software/
 │   ├── libosmocore/                        # Osmocom core library
 │   ├── libpredict/                         # Satellite orbit prediction
 │   ├── libsx1255/                          # SX1255 transceiver library
+│   ├── libtetra/                           # TETRA receiver library
 │   ├── linht-chargerd/                     # BQ25792 charger daemon
 │   ├── linht-gnssd/                        # LG77L GNSS daemon
 │   ├── linht-share/                        # LinHT shared resources
 │   ├── linht-utils/                        # LinHT utilities and SoapySDR driver
 │   ├── linht-web/                          # LinHT web manager
 │   ├── m17-packet/                         # M17 packet mode tools
+│   ├── openacelp/                          # TETRA compatible ACELP speech codec
 │   ├── overrides/                          # System file overrides
 │   ├── python3-*/                          # Python packages
 │   └── soapysdr/                           # SoapySDR, SoapyRemote, SoapyAudio
@@ -188,6 +200,7 @@ The [linht-image.bb](recipes-core/images/linht-image.bb) provides a complete sys
 ### Radio and SDR tools
 - Complete GNU Radio suite with M17 support (gnuradio, gr-m17, gr-foo)
 - SoapySDR with SoapyRemote, SoapyAudio and the LinHT driver
+- TETRA: libtetra and OpenACELP with their tools, headers and static libraries
 - ZeroMQ for inter-process communication
 
 ### Containers
