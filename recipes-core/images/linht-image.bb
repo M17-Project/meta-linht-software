@@ -39,8 +39,6 @@ IMAGE_INSTALL += "\
     alsa-state \
     alsa-utils \
     alsa-lib \
-    libgpiod \
-    libgpiod-dev \
     pv \
     git \
     htop \
@@ -87,7 +85,6 @@ IMAGE_INSTALL += "\
     gnuradio \
     gnuradio-dev \
     gnuradio-gr-utils \
-    zeromq-dev \
     gr-foo \
     gr-m17 \
 "
