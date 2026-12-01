@@ -3,6 +3,16 @@ DESCRIPTION = "This is the custom LinHT image"
 inherit core-image
 inherit extrausers
 
+# /etc/buildinfo: the LinHT version and the commit of every layer, so the
+# code on a unit can be identified. LINHT_VERSION comes from the build
+# configuration (conf/layer.conf has the default).
+inherit image-buildinfo
+IMAGE_BUILDINFO_VARS:append = " LINHT_VERSION"
+
+# Time zone data: without it timedatectl set-timezone has nothing to choose
+# from. The image stays on UTC (DEFAULT_TIMEZONE of tzdata).
+IMAGE_INSTALL:append = " tzdata"
+
 # Add user linht with the password linht
 EXTRA_USERS_PARAMS = "useradd -u 1200 -d /home/linht -s /bin/sh -p '\$6\$oe3ancwashere\$6./TTGz3AxcuInBHXiDZFdeaRkG.5WjEQfd4lGWNSylIRLLjshUbLeSdBfyLTJ0rh88WW/vc1SJyNjE.aabDO1' linht; \
                       usermod -a -G sudo,audio,dialout,plugdev,shutdown,docker linht;"

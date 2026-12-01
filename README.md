@@ -111,6 +111,7 @@ meta-linht-software/
 │   │   └── linht-image.bb                  # Main LinHT system image
 │   ├── linht-environment/                  # Environment variables and aliases
 │   ├── networkd-usb0-restart/              # usb0 networkd restart service
+│   ├── os-release/                         # LinHT name and version in /etc/os-release
 │   ├── psplash/                            # Boot splash screen
 │   ├── rtc1-hctosys/                       # System clock from the battery-backed RTC
 │   └── systemd/                            # systemd configuration (USB network, power key, no NTP, watchdog)
@@ -219,7 +220,13 @@ Most libraries are also installed with their `-dev` packages so applications can
 
 ### Time
 - No NTP client: `systemd-timesyncd` is disabled and masked, LinHT has no permanent uplink
-- **rtc1-hctosys** sets the system clock early at boot from `/dev/rtc1`, the AB1805 on the SoM, which the battery pack keeps running. The kernel only reads `rtc0`, the BBNSM of the i.MX93, which has no backup supply. linht-gnssd keeps `rtc1` right from GNSS while it runs. With the pack out or empty the AB1805 loses its time, and the clock stays at the systemd build time until linht-gnssd sets it
+- The kernel sets the system clock at boot from `rtc1`, the AB1805 on the SoM, which the battery pack keeps running (`CONFIG_RTC_HCTOSYS_DEVICE="rtc1"` in meta-linht-hardware). `rtc0` is the BBNSM of the i.MX93, which has no backup supply. **rtc1-hctosys** reads `/dev/rtc1` again early in boot, as a fallback. linht-gnssd keeps `rtc1` right from GNSS while it runs. With the pack out or empty the AB1805 loses its time, and the clock stays at the systemd build time until linht-gnssd sets it
+
+- The image has the time zone data (`tzdata`) and runs on UTC. `timedatectl set-timezone Europe/Vienna` changes the local time zone of a unit
+
+### Version information
+- `/etc/os-release` has `IMAGE_ID="linht"` and `IMAGE_VERSION`, the value of `LINHT_VERSION` (see the integration instructions), next to the distro fields of NXP
+- `/etc/buildinfo` lists `LINHT_VERSION` and the branch and commit of every layer of the build (class `image-buildinfo`)
 
 ### Hardware watchdog
 - systemd feeds the i.MX93 watchdog (`/dev/watchdog0`) with `RuntimeWatchdogSec=30s`, from `/usr/lib/systemd/system.conf.d/10-linht-watchdog.conf`. A hung SoC resets after 30 s instead of leaving the charger in HIZ (a quiet lease of linht-chargerd), which the charger's own watchdog does not undo
@@ -240,7 +247,12 @@ BBLAYERS += "/path/to/meta-linht-hardware"
 BBLAYERS += "/path/to/meta-linht-software"
 ```
 
-2. Build the LinHT image:
+2. For a release, set the version in `local.conf` (it appears in `/etc/os-release` and `/etc/buildinfo`, local builds get `dev`):
+```bash
+LINHT_VERSION = "v0.2.0"
+```
+
+3. Build the LinHT image:
 ```bash
 bitbake linht-image
 ```
