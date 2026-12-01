@@ -1,0 +1,18 @@
+[Unit]
+Description=LinHT USB network gadget (NCM)
+Documentation=file:///usr/sbin/linht-usb-gadget
+# Before networkd, so that usb0 exists when 20-usb0.network is applied.
+DefaultDependencies=no
+Requires=sys-kernel-config.mount
+After=sys-kernel-config.mount systemd-modules-load.service
+Before=network-pre.target systemd-networkd.service shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/linht-usb-gadget
+
+[Install]
+WantedBy=sysinit.target

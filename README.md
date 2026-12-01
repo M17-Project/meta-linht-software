@@ -33,6 +33,7 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
   - Source: [M17-Project/LinHT-share](https://github.com/M17-Project/LinHT-share)
 - **linht-environment**: Environment variables and shell aliases
 - **networkd-usb0-restart**: systemd service that restarts networkd after boot for `usb0`
+- **linht-usb-gadget**: the USB network as a configfs NCM gadget with stable MAC addresses (replaces the kernel's g_ether)
 
 ### Hardware control libraries
 - **liblinht-ctrl**: C library for controlling GPIO pins and PWM channels on the LinHT
@@ -110,6 +111,7 @@ meta-linht-software/
 │   ├── images/
 │   │   └── linht-image.bb                  # Main LinHT system image
 │   ├── linht-environment/                  # Environment variables and aliases
+│   ├── linht-usb-gadget/                   # USB network gadget (NCM, stable MAC addresses)
 │   ├── networkd-usb0-restart/              # usb0 networkd restart service
 │   ├── os-release/                         # LinHT name and version in /etc/os-release
 │   ├── psplash/                            # Boot splash screen
@@ -212,7 +214,8 @@ Most libraries are also installed with their `-dev` packages so applications can
 ## System configuration
 
 ### Network configuration
-- **USB networking**: Configured via systemd-networkd
+- **USB networking**: `usb0` with 10.17.17.17/24 and a DHCP server for the host, configured via systemd-networkd (`20-usb0.network`)
+- **USB gadget**: linht-usb-gadget sets up `usb0` before networkd as a configfs gadget with one NCM configuration (USB ID 1d6b:0104, product "LinHT", serial number = chip serial). Linux (`cdc_ncm`), macOS and Windows 10 (2004 and later) and 11 need no driver, older Windows versions are not supported. The MAC addresses are derived from the i.MX93 chip serial: `02:...` on the LinHT, `06:...` on the host, which names its interface after it (for example `enx0652e5459991`). They are stable on a unit and differ between units. Needs `CONFIG_USB_ETH` off in the kernel (meta-linht-hardware)
 - **SSH access**: OpenSSH server enabled by default
 
 ### Audio configuration
