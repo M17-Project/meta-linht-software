@@ -10,8 +10,8 @@ S = "${WORKDIR}/git"
 
 inherit systemd
 
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 sqlite3 systemd"
-RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17"
+DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd"
+RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9"
 
 SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-gui-test.service linht-first-boot.service"  
 SYSTEMD_AUTO_ENABLE = "enable"
@@ -63,7 +63,7 @@ do_compile() {
     # gui_test
     cd ${S}/tests/gui_test 
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         *.c -o gui_test -lm17 -lraylib -lsx1255 -lzmq -llinht-ctrl -lcyaml -lsqlite3 -lsystemd -lm -lpthread -ldl -lrt
+         *.c -o gui_test -lm17 -lt9 -lraylib -lsx1255 -lzmq -llinht-ctrl -lcyaml -lsqlite3 -lsystemd -lm -lpthread -ldl -lrt
 }
 
 do_install() {
