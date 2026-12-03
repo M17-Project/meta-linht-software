@@ -4,6 +4,13 @@ Description=GUI Test
 [Service]
 Type=simple
 ExecStart=/usr/bin/gui_test
+# The transmitter off whenever gui_test has ended, also after a crash or
+# SIGKILL. After an unclean end zmq_proxy still waits for the end of the
+# transmission, so it is restarted to receive again.
+# the tool runs after the flowgraph has ended, so do not wait 90 s for it
+TimeoutStopSec=5
+ExecStopPost=-/usr/bin/linht-tx-off
+ExecStopPost=-/bin/sh -c '[ "$SERVICE_RESULT" = success ] || systemctl --no-block try-restart linht-zmq-proxy.service'
 Restart=on-failure
 RestartSec=5s
 User=root

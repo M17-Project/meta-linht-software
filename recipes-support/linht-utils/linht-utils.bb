@@ -54,6 +54,12 @@ do_compile() {
          *.c -o zmq_proxy -lzmq -lasound
 
 
+    # linht-tx-off
+    cd ${S}/tx_off
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
+         linht-tx-off.c -o linht-tx-off -llinht-ctrl
+
+
     # gui_test
     cd ${S}/tests/gui_test 
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
@@ -74,6 +80,7 @@ do_install() {
      install -m 0755 ${S}/tests/fb_test/fb_test  ${D}${bindir}/
      install -m 0755 ${S}/scripts/volume_ctrl.sh ${D}${bindir}/
      install -m 0755 ${S}/tests/zmq_proxy/zmq_proxy ${D}${bindir}/
+     install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
      install -m 0755 ${S}/tests/gui_test/gui_test   ${D}${bindir}/
 
      # Create symlinks with linht- prefix
