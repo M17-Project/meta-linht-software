@@ -4,6 +4,8 @@ Description=GUI Test
 [Service]
 Type=simple
 ExecStart=/usr/bin/gui_test
+# gui_test reports once a second that its main loop runs
+WatchdogSec=10
 # The transmitter off whenever gui_test has ended, also after a crash or
 # SIGKILL. After an unclean end zmq_proxy still waits for the end of the
 # transmission, so it is restarted to receive again.
