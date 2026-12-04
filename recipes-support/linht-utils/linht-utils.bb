@@ -20,7 +20,7 @@ RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-l
 #   take over from the menu at boot.
 # - linht-first-boot.service: restarted, its script would set up the radio
 #   again and reboot. linht-image enables it in the image only.
-SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service"
+SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-keypad-dark.service"
 SYSTEMD_AUTO_ENABLE = "enable"
 
 # Older images enabled gui_test at boot, on such a radio it would take over
@@ -130,6 +130,8 @@ do_install() {
      # the menu and its drop-in for gui_test come with the source: gui_test is
      # the M17 mode of the menu, and the menu comes back when it ends
      install -m 0644 ${S}/linht-menu/linht-menu.service ${D}${systemd_unitdir}/system/
+     # the keypad backlight dark from early boot until the menu lights it
+     install -m 0644 ${S}/linht-menu/linht-keypad-dark.service ${D}${systemd_unitdir}/system/
      install -d ${D}${systemd_unitdir}/system/linht-gui-test.service.d
      install -m 0644 ${S}/linht-menu/linht-gui-test-menu.conf \
          ${D}${systemd_unitdir}/system/linht-gui-test.service.d/50-linht-menu.conf
@@ -145,7 +147,8 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
                 ${systemd_unitdir}/system/linht-gui-test.service \
                 ${systemd_unitdir}/system/linht-gui-test.service.d \
-                ${systemd_unitdir}/system/linht-menu.service"               
+                ${systemd_unitdir}/system/linht-menu.service \
+                ${systemd_unitdir}/system/linht-keypad-dark.service"               
 
 
 SRC_URI += "file://linht-first-boot.sh \
