@@ -10,10 +10,14 @@ S = "${WORKDIR}/git"
 
 inherit systemd
 
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd"
+# libtetra and openacelp are static libraries: needed for the build only
+DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp"
 RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
 
-SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-gui-test.service linht-first-boot.service"  
+# linht-gui-test.service is not enabled: linht-menu starts it for M17. In this
+# list SYSTEMD_AUTO_ENABLE would enable it on every update, and it would then
+# take over from the menu at boot.
+SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-first-boot.service"
 SYSTEMD_AUTO_ENABLE = "enable"
 
 EXTRA_OEMAKE = ""
@@ -64,6 +68,18 @@ do_compile() {
     cd ${S}/tests/gui_test 
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
          *.c -o gui_test -lm17 -lt9 -lraylib -lsx1255 -lzmq -llinht-ctrl -lcyaml -lsqlite3 -lsystemd -lm -lpthread -ldl -lrt
+
+    # linht-menu: the main menu, uses the text editor of gui_test
+    cd ${S}/linht-menu
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
+         menu.c keypad.c ../tests/gui_test/sms_edit.c -o linht-menu \
+         -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lm
+
+    # linht-tetra: TETRA TMO and DMO, started by linht-menu
+    cd ${S}/linht-tetra
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-tetra.c slots.c mod.c dem.c -o linht-tetra \
+         -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 }
 
 do_install() {
@@ -83,6 +99,8 @@ do_install() {
      install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
      install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
      install -m 0755 ${S}/tests/gui_test/gui_test   ${D}${bindir}/
+     install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
+     install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
 
      # Create symlinks with linht- prefix
      ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
@@ -97,6 +115,12 @@ do_install() {
      install -m 0644 ${WORKDIR}/linht-volume-ctrl.service ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-zmq-proxy.service   ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-gui-test.service    ${D}${systemd_unitdir}/system/ 
+     # the menu and its drop-in for gui_test come with the source: gui_test is
+     # the M17 mode of the menu, and the menu comes back when it ends
+     install -m 0644 ${S}/linht-menu/linht-menu.service ${D}${systemd_unitdir}/system/
+     install -d ${D}${systemd_unitdir}/system/linht-gui-test.service.d
+     install -m 0644 ${S}/linht-menu/linht-gui-test-menu.conf \
+         ${D}${systemd_unitdir}/system/linht-gui-test.service.d/50-linht-menu.conf
 
      # Full source tree for on-device inspection
      install -d ${D}/root/LinHT-utils
@@ -107,7 +131,9 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-first-boot.service \
                 ${systemd_unitdir}/system/linht-volume-ctrl.service \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
-                ${systemd_unitdir}/system/linht-gui-test.service"               
+                ${systemd_unitdir}/system/linht-gui-test.service \
+                ${systemd_unitdir}/system/linht-gui-test.service.d \
+                ${systemd_unitdir}/system/linht-menu.service"               
 
 
 SRC_URI += "file://linht-first-boot.sh \

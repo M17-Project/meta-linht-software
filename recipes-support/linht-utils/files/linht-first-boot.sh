@@ -5,6 +5,7 @@ echo "Disable services during setup..."
 systemctl disable linht-zmq-proxy.service --now
 systemctl disable linht-volume-ctrl.service --now
 systemctl disable linht-gui-test.service --now
+systemctl disable linht-menu.service --now
 
 echo "Running first-boot script..."
 fbi -d /dev/fb0 -a -t 2 -noverbose /usr/share/linht/images/preparing.png < /dev/null >&/dev/null 2>&1
@@ -118,7 +119,8 @@ set_uboot_env bootlist "emmc_ul sd_ul"
 echo "Enable services..."
 systemctl enable linht-zmq-proxy.service
 systemctl enable linht-volume-ctrl.service
-systemctl enable linht-gui-test.service
+# the menu is the start screen, it starts gui_test for M17
+systemctl enable linht-menu.service
 systemctl disable linht-first-boot.service
 
 echo "First-boot script completed, disabling service."

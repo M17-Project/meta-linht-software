@@ -38,4 +38,8 @@ do_install() {
 # Package the installed files
 FILES:${PN} = "${datadir}/linht"
 
+# The menu and gui_test write their settings into settings.yaml: a package
+# update keeps a changed copy instead of overwriting it.
+CONFFILES:${PN} = "${datadir}/linht/settings.yaml"
+
 # Remove the problematic PACKAGE_ARCH line
