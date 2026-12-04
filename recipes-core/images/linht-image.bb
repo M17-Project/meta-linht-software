@@ -26,6 +26,18 @@ create_python_symlink() {
     fi
 }
 
+# The first-boot setup is enabled in the image only, as "systemctl enable"
+# would do it. Not by the linht-utils package: its postinst runs again on
+# every package update, would enable and restart it, and the script reboots.
+# The unit disables itself when it has run.
+ROOTFS_POSTPROCESS_COMMAND += "enable_first_boot; "
+
+enable_first_boot() {
+    install -d ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/multi-user.target.wants
+    ln -sf ${systemd_unitdir}/system/linht-first-boot.service \
+        ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/multi-user.target.wants/linht-first-boot.service
+}
+
 # Image features
 IMAGE_FEATURES += " \
     debug-tweaks \

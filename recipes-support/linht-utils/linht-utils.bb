@@ -14,11 +14,23 @@ inherit systemd
 DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp"
 RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
 
-# linht-gui-test.service is not enabled: linht-menu starts it for M17. In this
-# list SYSTEMD_AUTO_ENABLE would enable it on every update, and it would then
-# take over from the menu at boot.
-SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-first-boot.service"
+# The postinst of this package enables and restarts every service of this
+# list, also on each package update. So not in it:
+# - linht-gui-test.service: linht-menu starts it for M17. Enabled it would
+#   take over from the menu at boot.
+# - linht-first-boot.service: restarted, its script would set up the radio
+#   again and reboot. linht-image enables it in the image only.
+SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service"
 SYSTEMD_AUTO_ENABLE = "enable"
+
+# Older images enabled gui_test at boot, on such a radio it would take over
+# from the menu. Disabling does not stop a running gui_test. The systemd
+# class appends its part to this postinst.
+pkg_postinst:${PN}() {
+if [ -z "$D" ]; then
+    systemctl disable linht-gui-test.service 2>/dev/null || true
+fi
+}
 
 EXTRA_OEMAKE = ""
 
