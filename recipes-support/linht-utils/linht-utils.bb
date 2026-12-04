@@ -84,8 +84,8 @@ do_compile() {
     # linht-menu: the main menu, uses the text editor of gui_test
     cd ${S}/linht-menu
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
-         menu.c keypad.c ../tests/gui_test/sms_edit.c -o linht-menu \
-         -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lm
+         menu.c keypad.c spectrum.c ../tests/gui_test/sms_edit.c -o linht-menu \
+         -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lasound -lpthread -lm
 
     # linht-tetra: TETRA TMO and DMO, started by linht-menu
     cd ${S}/linht-tetra
