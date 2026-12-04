@@ -11,7 +11,7 @@ S = "${WORKDIR}/git"
 inherit systemd
 
 DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd"
-RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9"
+RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
 
 SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-gui-test.service linht-first-boot.service"  
 SYSTEMD_AUTO_ENABLE = "enable"
@@ -81,6 +81,7 @@ do_install() {
      install -m 0755 ${S}/scripts/volume_ctrl.sh ${D}${bindir}/
      install -m 0755 ${S}/tests/zmq_proxy/zmq_proxy ${D}${bindir}/
      install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
+     install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
      install -m 0755 ${S}/tests/gui_test/gui_test   ${D}${bindir}/
 
      # Create symlinks with linht- prefix
