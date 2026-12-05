@@ -99,6 +99,13 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc \
          linht-m17.c rx.c tx.c dsp.c codec2-mod/src/*.c -o linht-m17 \
          -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
+
+    # linht-analog: FM, AM, USB and LSB, started by linht-menu, with the
+    # filters and resamplers of linht-m17
+    cd ${S}/linht-analog
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-analog.c ../linht-m17/dsp.c -o linht-analog \
+         -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 }
 
 do_install() {
@@ -121,6 +128,7 @@ do_install() {
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
+     install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
