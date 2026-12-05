@@ -67,7 +67,7 @@ do_compile() {
     # zmq_proxy
     cd ${S}/tests/zmq_proxy
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         *.c -o zmq_proxy -lzmq -lasound
+         *.c -o zmq_proxy -lzmq -lasound -lm
 
 
     # linht-tx-off
