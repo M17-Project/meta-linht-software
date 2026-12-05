@@ -134,6 +134,7 @@ do_install() {
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
      install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
+     install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
