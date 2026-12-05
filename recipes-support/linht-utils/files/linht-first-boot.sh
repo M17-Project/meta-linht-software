@@ -11,7 +11,10 @@ echo "Running first-boot script..."
 fbi -d /dev/fb0 -a -t 2 -noverbose /usr/share/linht/images/preparing.png < /dev/null >&/dev/null 2>&1
 echo "Building GRC files..."
 cd /usr/share/linht/grc
-grcc /usr/share/linht/grc/som_m17_ptt.grc
+# M17 PTT, and the receivers of linht-menu: FM, AM/USB/LSB
+for g in som_m17_ptt som_fm_ctcss som_rx; do
+    grcc /usr/share/linht/grc/$g.grc
+done
 
 echo "Setting up audio..."
 #
