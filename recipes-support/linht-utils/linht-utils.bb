@@ -12,7 +12,7 @@ inherit systemd
 
 # libtetra and openacelp are static libraries: needed for the build only
 DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp"
-RDEPENDS:${PN} = "bash libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
+RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
 
 # The postinst of this package enables and restarts every service of this
 # list, also on each package update. So not in it:
@@ -84,8 +84,8 @@ do_compile() {
     # linht-menu: the main menu, uses the text editor of gui_test
     cd ${S}/linht-menu
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
-         menu.c keypad.c spectrum.c ../tests/gui_test/sms_edit.c -o linht-menu \
-         -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lasound -lpthread -lm
+         menu.c keypad.c spectrum.c sats.c ../tests/gui_test/sms_edit.c -o linht-menu \
+         -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lpredict -lasound -lpthread -lm
 
     # linht-tetra: TETRA TMO and DMO, started by linht-menu
     cd ${S}/linht-tetra
@@ -121,6 +121,7 @@ do_install() {
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
+     install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
      ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
