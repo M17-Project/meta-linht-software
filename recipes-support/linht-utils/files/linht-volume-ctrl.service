@@ -3,7 +3,7 @@ Description=LinHT Volume Control Service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/volume_ctrl.sh
+ExecStart=/usr/bin/linht-volume-ctrl
 Restart=always
 RestartSec=5
 User=root

@@ -106,6 +106,11 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-analog.c ../linht-m17/dsp.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+
+    # linht-volume-ctrl: the volume knob (linht-volume-ctrl.service)
+    cd ${S}/volume_ctrl
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-volume-ctrl.c -o linht-volume-ctrl -lasound -lm
 }
 
 do_install() {
@@ -120,7 +125,6 @@ do_install() {
      # Install programs with original names
      install -m 0755 ${S}/sx1255/sx1255-spi      ${D}${bindir}/
      install -m 0755 ${S}/tests/fb_test/fb_test  ${D}${bindir}/
-     install -m 0755 ${S}/scripts/volume_ctrl.sh ${D}${bindir}/
      install -m 0755 ${S}/tests/zmq_proxy/zmq_proxy ${D}${bindir}/
      install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
      install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
@@ -129,12 +133,12 @@ do_install() {
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
      install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
+     install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
      ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
      ln -sf fb_test     ${D}${bindir}/linht-fb_test
-     ln -sf volume_ctrl.sh ${D}${bindir}/linht-volume_ctrl.sh
      ln -sf zmq_proxy   ${D}${bindir}/linht-zmq_proxy
      ln -sf gui_test    ${D}${bindir}/linht-gui_test
 

@@ -34,8 +34,9 @@ echo "Setting up audio..."
 #   'Speaker Analog' is a uniform 0.5 dB/step fader: dB = (value - 127) * 0.5
 #   default listening level  -13.0 dB  = analog  89 (-19.0 dB) + driver 0 (+6 dB)
 #   highest distortion-free  +14.5 dB  = analog 120 ( -3.5 dB) + driver 2 (+18 dB)
-# Driver 2 with analog 127 (+18 dB) and driver 3 (+24 dB) are both audibly too
-# loud/distorted. volume_ctrl.sh should fade 'Speaker Analog' and raise
+# Driver 2 with analog 127 (+18 dB) and driver 3 (+24 dB) were judged too
+# loud/distorted then, but with speech peaking at 0 dBFS +24 dB was clean
+# (2026-12-05), the knob reaches it now. linht-volume-ctrl fades 'Speaker Analog' and raises
 # 'Speaker Driver' only for the top of the range, so the driver gain stays low
 # (less amplified noise) at normal listening levels.
 amix() { amixer -q -c AUDIO sset "$@"; }
@@ -118,6 +119,13 @@ set_uboot_env() {
 }
 set_uboot_env bootdelay 0
 set_uboot_env bootlist "emmc_ul sd_ul"
+
+echo "Disable unused daemons..."
+# ofono (cellular modems), atd (at jobs) and rpcbind (NFS v2/v3 portmapper,
+# listens on port 111) come with the base package groups and nfs-client, and
+# nothing on the LinHT uses them. Disabled, not removed: an NFS mount by hand
+# can still start rpcbind.
+systemctl disable --now ofono.service atd.service rpcbind.service rpcbind.socket || true
 
 echo "Enable services..."
 systemctl enable linht-zmq-proxy.service
