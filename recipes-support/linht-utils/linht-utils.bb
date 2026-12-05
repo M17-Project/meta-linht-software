@@ -98,7 +98,7 @@ do_compile() {
     cd ${S}/linht-m17
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc \
          linht-m17.c rx.c tx.c dsp.c codec2-mod/src/*.c -o linht-m17 \
-         -lm17 -lzmq -lasound -lsystemd -lpthread -lm
+         -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
 }
 
 do_install() {
