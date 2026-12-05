@@ -3,7 +3,7 @@ HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
 LICENSE = "CLOSED"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=d41d8cd98f00b204e9800998ecf8427e"
 
-SRC_URI = "git://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
+SRC_URI = "gitsm://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
 SRCREV = "${AUTOREV}"
 
 S = "${WORKDIR}/git"
@@ -92,6 +92,13 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-tetra.c slots.c mod.c dem.c -o linht-tetra \
          -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+
+    # linht-m17: M17 voice and SMS, started by gui_test in place of the flowgraph,
+    # with Codec2-mod (a submodule) compiled in
+    cd ${S}/linht-m17
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc \
+         linht-m17.c rx.c tx.c dsp.c codec2-mod/src/*.c -o linht-m17 \
+         -lm17 -lzmq -lasound -lsystemd -lpthread -lm
 }
 
 do_install() {
@@ -113,6 +120,7 @@ do_install() {
      install -m 0755 ${S}/tests/gui_test/gui_test   ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
+     install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
 
      # Create symlinks with linht- prefix
      ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
