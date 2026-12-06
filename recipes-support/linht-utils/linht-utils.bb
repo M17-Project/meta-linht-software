@@ -113,6 +113,13 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-volume-ctrl.c -o linht-volume-ctrl -lasound -lm
 
+    # linht-cari: the radio as a CARI 2.1 slave (REMOTE in linht-menu), with
+    # the TX correction (DC, DPD) of linht-tetra
+    cd ${S}/linht-cari
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-cari.c ../linht-tetra/mod.c -o linht-cari \
+         -lzmq -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
+
     # linht-power-log: battery power and what the radio does, once a second
     cd ${S}/power_log
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
@@ -142,6 +149,7 @@ do_install() {
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
      install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
      install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
+     install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
