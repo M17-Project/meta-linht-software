@@ -111,6 +111,11 @@ do_compile() {
     cd ${S}/volume_ctrl
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-volume-ctrl.c -o linht-volume-ctrl -lasound -lm
+
+    # linht-power-log: battery power and what the radio does, once a second
+    cd ${S}/power_log
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-power-log.c -o linht-power-log -lsystemd
 }
 
 do_install() {
@@ -135,6 +140,7 @@ do_install() {
      install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
      install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
+     install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
