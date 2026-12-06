@@ -101,10 +101,11 @@ do_compile() {
          -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-analog: FM, AM, USB and LSB, started by linht-menu, with the
-    # filters and resamplers of linht-m17
+    # filters and resamplers of linht-m17 and the TX correction (DC, DPD) of
+    # linht-tetra for SSB
     cd ${S}/linht-analog
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-analog.c ../linht-m17/dsp.c -o linht-analog \
+         linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-volume-ctrl: the volume knob (linht-volume-ctrl.service)
