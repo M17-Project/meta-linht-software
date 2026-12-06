@@ -119,6 +119,11 @@ set_uboot_env() {
 }
 set_uboot_env bootdelay 0
 set_uboot_env bootlist "emmc_ul sd_ul"
+# quiet: the kernel and systemd do not write the boot messages to the serial
+# console (115200 baud, every message waited for). Kernel 1.8 -> 0.7 s,
+# linht-menu started 7.7 -> 5.0 s after the kernel (2026-12-06). dmesg and
+# the journal still have everything; drop quiet in U-Boot to watch a boot.
+set_uboot_env root_opt "rootwait rw quiet"
 
 echo "Disable unused daemons..."
 # ofono (cellular modems), atd (at jobs) and rpcbind (NFS v2/v3 portmapper,
