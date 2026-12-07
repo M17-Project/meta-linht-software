@@ -120,11 +120,13 @@ do_compile() {
          linht-cari.c ../linht-tetra/mod.c -o linht-cari \
          -lzmq -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
-    # linht-cal: the measurements of Setup > Calibration (CAL 2, 3, 5); its
-    # caltab.h gives the tables to the radio programs above
+    # linht-cal: the measurements of Setup > Calibration (CAL 1-5); its
+    # caltab.h gives the tables to the radio programs above, CAL 4 (DPD)
+    # uses the transmitters' own correction of linht-tetra/mod.c
     cd ${S}/linht-cal
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-cal.c -o linht-cal -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
+         linht-cal.c ../linht-tetra/mod.c -o linht-cal \
+         -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
     # linht-power-log: battery power and what the radio does, once a second
     cd ${S}/power_log
