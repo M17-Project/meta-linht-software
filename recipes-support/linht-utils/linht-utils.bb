@@ -120,6 +120,12 @@ do_compile() {
          linht-cari.c ../linht-tetra/mod.c -o linht-cari \
          -lzmq -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
+    # linht-cal: the measurements of Setup > Calibration (CAL 2, 3, 5); its
+    # caltab.h gives the tables to the radio programs above
+    cd ${S}/linht-cal
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-cal.c -o linht-cal -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
+
     # linht-power-log: battery power and what the radio does, once a second
     cd ${S}/power_log
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
@@ -150,6 +156,7 @@ do_install() {
      install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
      install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
      install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
+     install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix
