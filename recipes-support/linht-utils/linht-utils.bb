@@ -128,6 +128,11 @@ do_compile() {
          linht-cal.c ../linht-tetra/mod.c -o linht-cal \
          -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
+    # linht-fbmsg: the steps of linht-first-boot under its "preparing" picture
+    cd ${S}/linht-fbmsg
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-fbmsg.c -o linht-fbmsg
+
     # linht-power-log: battery power and what the radio does, once a second
     cd ${S}/power_log
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
@@ -159,6 +164,7 @@ do_install() {
      install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
      install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
      install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
+     install -m 0755 ${S}/linht-fbmsg/linht-fbmsg ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
      # Create symlinks with linht- prefix

@@ -1,5 +1,9 @@
 [Unit]  
 Description=First-boot setup  
+# before the programs it disables and that its reboot ends anyway: started
+# beside it, linht-menu switched the backlight off when the script stopped
+# it, so the "preparing" picture was drawn on a dark display
+Before=linht-menu.service linht-zmq-proxy.service linht-volume-ctrl.service linht-gui-test.service
 
 [Service]  
 Type=oneshot  

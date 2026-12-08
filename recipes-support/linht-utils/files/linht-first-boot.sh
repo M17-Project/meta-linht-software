@@ -8,13 +8,34 @@ systemctl disable linht-gui-test.service --now
 systemctl disable linht-menu.service --now
 
 echo "Running first-boot script..."
-fbi -d /dev/fb0 -a -t 2 -noverbose /usr/share/linht/images/preparing.png < /dev/null >&/dev/null 2>&1
+# psplash and its systemd helper run until the boot has finished, which this
+# script never lets happen (it reboots at the end): their progress updates
+# would redraw the splash over the picture below. Stop both first, the splash
+# has nothing more to show. (The unit runs before linht-menu: the menu used
+# to start beside this script and switch the backlight off when it was
+# stopped, the picture was then drawn on a dark display.)
+systemctl stop psplash-systemd.service psplash-start.service 2>/dev/null || true
+# the screen of this script: "Preparing LinHT!" and each step with its name,
+# a bar and STEP/STEPS (linht-fbmsg, the menu's font, 26 characters fit),
+# the old picture if it cannot draw. Never a reason to stop: set -e is on.
+STEPS=9
+step() {
+    echo "Step $1/$STEPS: $2"
+    linht-fbmsg "$1" "$STEPS" "$2" 2>/dev/null || true
+}
+if ! linht-fbmsg 0 "$STEPS" "Starting" 2>/dev/null; then
+    fbi -d /dev/fb0 -a -t 2 -noverbose /usr/share/linht/images/preparing.png < /dev/null >&/dev/null 2>&1 || true
+fi
+
 echo "Building GRC files..."
 cd /usr/share/linht/grc
 # M17 PTT, and the receivers of linht-menu: FM, AM/USB/LSB
-for g in som_m17_ptt som_fm_ctcss som_rx; do
-    grcc /usr/share/linht/grc/$g.grc
-done
+step 1 "Compiling M17 flowgraph"
+grcc /usr/share/linht/grc/som_m17_ptt.grc
+step 2 "Compiling FM flowgraph"
+grcc /usr/share/linht/grc/som_fm_ctcss.grc
+step 3 "Compiling AM/SSB flowgraph"
+grcc /usr/share/linht/grc/som_rx.grc
 
 echo "Setting up audio..."
 #
@@ -46,6 +67,7 @@ amix() { amixer -q -c AUDIO sset "$@"; }
 # for the card instead of letting 'set -e' abort provisioning half way: the
 # services are disabled at the top of this script and ExecStartPost only runs
 # on success, so an abort here leaves a board with no GUI and no audio.
+step 4 "Waiting for the sound card"
 n=0
 until amixer -c AUDIO sget 'Speaker Analog' >/dev/null 2>&1; do
     n=$((n + 1))
@@ -56,6 +78,7 @@ until amixer -c AUDIO sget 'Speaker Analog' >/dev/null 2>&1; do
     sleep 0.5
 done
 
+step 5 "Setting up audio"
 # playback: DAC -> output mixer -> class-D speaker
 amix 'DAC' 127                          # 0.0 dB. +3 dB clips the flowgraph digitally
 amix 'DAC Left Input'  'Left Data'
@@ -111,6 +134,7 @@ alsactl store
 
 # A U-Boot environment saved on eMMC survives reflashing and overrides the
 # compiled-in defaults, so set the boot settings explicitly
+step 6 "Setting up the bootloader"
 echo "Setting U-Boot environment..."
 set_uboot_env() {
     if [ "$(fw_printenv -n "$1" 2>/dev/null)" != "$2" ]; then
@@ -125,6 +149,7 @@ set_uboot_env bootlist "emmc_ul sd_ul"
 # the journal still have everything; drop quiet in U-Boot to watch a boot.
 set_uboot_env root_opt "rootwait rw quiet"
 
+step 7 "Disabling unused services"
 echo "Disable unused daemons..."
 # ofono (cellular modems), atd (at jobs) and rpcbind (NFS v2/v3 portmapper,
 # listens on port 111) come with the base package groups and nfs-client, and
@@ -132,6 +157,7 @@ echo "Disable unused daemons..."
 # can still start rpcbind.
 systemctl disable --now ofono.service atd.service rpcbind.service rpcbind.socket || true
 
+step 8 "Enabling radio services"
 echo "Enable services..."
 systemctl enable linht-zmq-proxy.service
 systemctl enable linht-volume-ctrl.service
@@ -140,5 +166,7 @@ systemctl enable linht-menu.service
 systemctl disable linht-first-boot.service
 
 echo "First-boot script completed, disabling service."
+step 9 "Done, rebooting"
+sleep 1
 
 reboot
