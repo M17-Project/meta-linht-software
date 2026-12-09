@@ -94,10 +94,12 @@ do_compile() {
          -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-m17: M17 voice and SMS, started by gui_test in place of the flowgraph,
-    # with Codec2-mod (a submodule) compiled in
+    # with Codec2-mod, and for stream signatures micro-ecc and sha-2 (submodules)
+    # and m17sig.c compiled in
     cd ${S}/linht-m17
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc \
-         linht-m17.c rx.c tx.c dsp.c codec2-mod/src/*.c -o linht-m17 \
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc -Imicro-ecc -Isha-2 \
+         linht-m17.c rx.c tx.c dsp.c sign.c m17sig.c sha-2/sha-256.c micro-ecc/uECC.c \
+         codec2-mod/src/*.c -o linht-m17 \
          -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-analog: FM, AM, USB and LSB, started by linht-menu, with the
