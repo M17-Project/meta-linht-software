@@ -9,6 +9,10 @@ SRC_URI += "file://psplash-colors.h"
 SRC_URI += "file://50-linht-oneshot.conf"
 SRC_URI += "file://50-linht-wait-fifo.conf"
 
+# The callsign under the picture, centered at the bottom, in the font of
+# linht-menu, as the U-Boot splash draws it (meta-linht-hardware 0006)
+SRC_URI += "file://0001-psplash-LinHT-the-callsign-under-the-picture.patch"
+
 SPLASH_IMAGES = "file://splash.png;outsuffix=default"
 COLORS = "file://psplash-colors.h"
 
