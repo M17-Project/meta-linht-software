@@ -1,0 +1,12 @@
+[Unit]
+Description=Start Psplash Boot Screen
+# LinHT: no wait for udev (2.4 s after the kernel start, now 1.2 s). The
+# display driver is built in, /dev/fb0 is there before systemd. The NXP unit
+# also looked for an e-paper display with fbset, the LinHT has none.
+DefaultDependencies=no
+
+[Service]
+ExecStart=/usr/bin/psplash -n -f 0
+
+[Install]
+WantedBy=sysinit.target
