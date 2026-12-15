@@ -1,5 +1,10 @@
 [Unit]
 Description=LinHT ZMQ proxy
+# The SX1255 sound card (sound@0 in the device tree) appears about 2 s after
+# the services start. Without it zmq_proxy ends, and came back 5 s later.
+# By path: the card number depends on the order of the probes
+Wants=dev-snd-by\x2dpath-platform\x2dsound\x400.device
+After=dev-snd-by\x2dpath-platform\x2dsound\x400.device
 
 [Service]
 Type=simple
