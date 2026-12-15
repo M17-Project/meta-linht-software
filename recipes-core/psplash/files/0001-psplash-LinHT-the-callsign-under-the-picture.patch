@@ -7,8 +7,9 @@ Draw the radio's callsign under the splash picture, centered at the
 bottom, in the font of linht-menu, as the LinHT U-Boot splash does, so
 that both splashes look the same.
 
-The callsign is the first "src:" of /usr/share/linht/settings.yaml, read
-as linht-menu reads it (any indentation, quotes and a comment taken off).
+The callsign is "callsign:" of /usr/share/linht/settings.yaml (settings:),
+or the M17 "src:" in older files, read as linht-menu reads it (any
+indentation, quotes and a comment taken off).
 Only callsign characters are kept (letters, digits, / - .), at most 9 (an
 M17 callsign). Without the file or a callsign nothing is drawn.
 
@@ -22,8 +23,8 @@ Signed-off-by: Wojciech Kaczmarski <w.kaczmarski@teletra.pl>
  Makefile.am            |   5 +-
  linht-font6x12-OFL.txt |  99 ++++++++++++++++++++++++++++++++++++
  linht-font6x12.h       | 113 +++++++++++++++++++++++++++++++++++++++++
- psplash.c              |  79 ++++++++++++++++++++++++++++
- 4 files changed, 294 insertions(+), 2 deletions(-)
+ psplash.c              |  80 ++++++++++++++++++++++++++++
+ 4 files changed, 295 insertions(+), 2 deletions(-)
  create mode 100644 linht-font6x12-OFL.txt
  create mode 100644 linht-font6x12.h
 
@@ -286,7 +287,7 @@ index ee1af6b..9435880 100644
  #include "psplash-config.h"
  #include "psplash-colors.h"
  #include "psplash-poky-img.h"
-@@ -19,6 +20,82 @@
+@@ -19,6 +20,83 @@
  #include <systemd/sd-daemon.h>
  #endif
  #include FONT_HEADER
@@ -294,8 +295,8 @@ index ee1af6b..9435880 100644
 +
 +/*
 + * LinHT: the callsign under the picture, centered at the bottom, in the
-+ * font of linht-menu, as U-Boot's splash draws it: the first "src:" of
-+ * the LinHT settings, read as linht-menu reads it, only the characters of
++ * font of linht-menu, as U-Boot's splash draws it: "callsign:" of the
++ * LinHT settings, or the M17 "src:" of older ones, only the characters of
 + * a callsign, at most 9 (M17). Without the file or a callsign nothing.
 + */
 +#define LINHT_SETTINGS     "/usr/share/linht/settings.yaml"
@@ -316,9 +317,9 @@ index ee1af6b..9435880 100644
 +
 +      while (*k == ' ')
 +        k++;
-+      if (!strncmp (k, "src:", 4))
++      if (!strncmp (k, "callsign:", 9) || !strncmp (k, "src:", 4))
 +        {
-+          const char *v = k + 4;
++          const char *v = strchr (k, ':') + 1;
 +
 +          while (*v == ' ' || *v == '"' || *v == '\'')
 +            v++;
@@ -326,7 +327,8 @@ index ee1af6b..9435880 100644
 +                                        || *v == '-' || *v == '.'))
 +            call[n++] = *v++;
 +          call[n] = '\0';
-+          return;
++          if (n)
++            return;
 +        }
 +      l = strchr (l, '\n');
 +      if (l)
@@ -369,7 +371,7 @@ index ee1af6b..9435880 100644
  
  #define SPLIT_LINE_POS(fb)                                  \
  	(  (fb)->height                                     \
-@@ -315,6 +392,8 @@ main (int argc, char** argv)
+@@ -315,6 +393,8 @@ main (int argc, char** argv)
  			 POKY_IMG_ROWSTRIDE,
  			 POKY_IMG_RLE_PIXEL_DATA);
  
