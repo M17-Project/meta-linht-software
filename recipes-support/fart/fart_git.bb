@@ -36,6 +36,8 @@ DEPENDS = "alsa-lib libgpiod libsx1255 systemd"
 inherit cmake pkgconfig python3native systemd
 
 # The ALSA values are those of platform/linht/linht.cmake
+# libsx1255 is linked statically, as liblinht-ctrl: libsx1255.so has no
+# SONAME, the package check does not find the package it comes from
 EXTRA_OECMAKE = " \
     -DBUILD_TESTING=OFF \
     -DFART_VERSION=${PV} \
@@ -46,6 +48,7 @@ EXTRA_OECMAKE = " \
     -DFART_FIELD_UI=OFF \
     -DFART_FIELD_UI_DESKTOP=OFF \
     -DFART_PLATFORM_RPI_SX1255=OFF \
+    -DSX1255_LIB=${STAGING_LIBDIR}/libsx1255.a \
     -DLINHT_CTRL_LIB=${CTRL}/liblinht-ctrl.a \
     -DLINHT_CTRL_INCLUDE=${CTRL}/include \
 "
