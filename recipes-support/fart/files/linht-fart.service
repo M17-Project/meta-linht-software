@@ -1,0 +1,27 @@
+# FART station daemon for the FART mode of linht-menu, which starts and
+# stops it. It is not enabled: FART transmits its callsign every 10 s as
+# long as it runs. The settings come from /var/lib/linht-fart/radio.ini,
+# which the menu writes. Other names and folders than those of FART's own
+# installer (/opt/fart, /etc/fart), so both can be on one radio.
+[Unit]
+Description=FART station daemon for linht-menu
+# the SX1255 has one user
+Conflicts=linht-zmq-proxy.service fartd.service
+After=linht-zmq-proxy.service linht-chargerd.service linht-menu.service
+# no transmitter without the screen that can switch it off
+BindsTo=linht-menu.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/fartd -c /usr/share/linht-fart/fartd.ini
+# the RF helper holds the lines of the PA and the RF switch until it ends
+ExecStopPost=-/usr/bin/linht-tx-off
+RuntimeDirectory=linht-fart
+StateDirectory=linht-fart
+StateDirectoryMode=0700
+WorkingDirectory=/run/linht-fart
+# SIGTERM to fartd only: it says goodbye on the air, then stops its helper
+KillMode=mixed
+TimeoutStopSec=10
+Restart=no
+Nice=-5

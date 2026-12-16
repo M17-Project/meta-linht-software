@@ -72,6 +72,7 @@ IMAGE_INSTALL += "\
     linht-web \
     linht-utils \
     linht-chargerd \
+    fart \
     linht-gnssd \
     rtc1-hctosys \
     linht-usb-gadget \
