@@ -7,17 +7,15 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 # mode of linht-menu. Not FART's own screen (fart-field-ui), it would share
 # the display with the menu.
 
-# A fixed commit: the configuration below is made from the one in FART.
-# Now the head of its pull request 2, the profiles 14 and 15 on top of
-# v2026.12.13 (nobranch: not on master yet). Set it to a commit of master
-# once the pull request is merged.
-SRCREV_fart = "25ca7d47832f1fed5e72a8d5bbf9e035dbfa02d1"
+# A fixed commit of master: the configuration below is made from the one in
+# FART. v2026.12.13 plus the profiles 14 and 15 and the decoder thread.
+SRCREV_fart = "1aac3e68058ddf21656e40d040112632c73f1e87"
 PV = "2026.12.13+git"
 
 # The LDPC code table is made from 3GPP TS 38.212 during the build. The
 # archive is not part of the package.
 SRC_URI = " \
-    git://github.com/M17-Project/FART.git;protocol=https;nobranch=1;name=fart \
+    git://github.com/M17-Project/FART.git;protocol=https;branch=master;name=fart \
     git://github.com/M17-Project/liblinht-ctrl.git;protocol=https;branch=main;name=ctrl;destsuffix=liblinht-ctrl \
     https://www.3gpp.org/ftp/Specs/archive/38_series/38.212/38212-f20.zip;name=spec;unpack=0 \
     file://linht-fart.service \
