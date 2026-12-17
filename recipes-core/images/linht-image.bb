@@ -26,6 +26,62 @@ create_python_symlink() {
     fi
 }
 
+# The GNU Radio flowgraphs the radio programs start (M17 PTT, and the FM and
+# AM/SSB receivers of linht-menu) are compiled from .grc to .py here, not on
+# the unit at first boot, where it took minutes. grcc is a Python program
+# that needs GNU Radio itself with its blocks, so the image's own grcc runs
+# under QEMU on the finished root file system. That takes about 6 minutes;
+# the results are kept in LINHT_GRCC_CACHE and reused as long as the .grc
+# file, the block definitions and grc itself are the same.
+#
+# The .py files belong to no package: a package update that brings a new
+# .grc does not compile it (the first-boot script did not either). Run
+# "grcc <file>.grc" in /usr/share/linht/grc on the unit then.
+inherit qemu python3-dir
+DEPENDS += "qemu-native"
+LINHT_FLOWGRAPHS ?= "som_m17_ptt som_fm_ctcss som_rx"
+LINHT_GRC_DIR = "${datadir}/linht/grc"
+LINHT_GRCC_CACHE ?= "${TMPDIR}/cache/linht-grcc"
+
+ROOTFS_POSTPROCESS_COMMAND += "compile_flowgraphs; "
+
+compile_flowgraphs() {
+    grc=${IMAGE_ROOTFS}${LINHT_GRC_DIR}
+    tmp=${WORKDIR}/grcc
+    rm -rf $tmp
+    mkdir -p $tmp/home $tmp/out ${LINHT_GRCC_CACHE}
+
+    # what the generated code depends on, besides the flowgraph itself
+    tools=$(cd ${IMAGE_ROOTFS} && find ./${datadir}/gnuradio/grc/blocks \
+                ./${PYTHON_SITEPACKAGES_DIR}/gnuradio/grc -type f \
+                -not -name '*.pyc' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+
+    for fg in ${LINHT_FLOWGRAPHS}; do
+        [ -f $grc/$fg.grc ] || bbfatal "compile_flowgraphs: $grc/$fg.grc is not in the image"
+        grc_sum=$(sha256sum $grc/$fg.grc | cut -d' ' -f1)
+        key=$(echo "$tools $grc_sum" | sha256sum | cut -d' ' -f1)
+        cached=${LINHT_GRCC_CACHE}/$fg-$key.py
+        if [ ! -s $cached ]; then
+            bbnote "compile_flowgraphs: grcc $fg.grc under QEMU"
+            # Outside pseudo, so nothing may be written into the root file
+            # system: no .pyc files, grc's block cache in a HOME of its own,
+            # the result first into the work folder.
+            ${@qemu_wrapper_cmdline(d, '${IMAGE_ROOTFS}', ['${IMAGE_ROOTFS}${libdir}', '${IMAGE_ROOTFS}${base_libdir}'])} \
+                -E HOME=$tmp/home -E PYTHONDONTWRITEBYTECODE=1 \
+                ${IMAGE_ROOTFS}${bindir}/python3 ${IMAGE_ROOTFS}${bindir}/grcc \
+                -o $tmp/out $grc/$fg.grc \
+                || bbfatal "compile_flowgraphs: grcc failed for $fg.grc"
+            [ -s $tmp/out/$fg.py ] || bbfatal "compile_flowgraphs: grcc wrote no $fg.py"
+            cp $tmp/out/$fg.py $cached.tmp
+            mv $cached.tmp $cached
+        else
+            bbnote "compile_flowgraphs: $fg.py from the cache"
+        fi
+        install -m 0755 $cached $grc/$fg.py
+    done
+    rm -rf $tmp
+}
+
 # The first-boot setup is enabled in the image only, as "systemctl enable"
 # would do it. Not by the linht-utils package: its postinst runs again on
 # every package update, would enable and restart it, and the script reboots.
