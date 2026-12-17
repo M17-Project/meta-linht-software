@@ -1,51 +1,105 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Wojciech Kaczmarski <w.kaczmarski@teletra.pl>
-Date: Thu, 17 Dec 2026 10:00:00 +0200
-Subject: [PATCH] psplash: LinHT: show the first picture in one go
+Date: Thu, 17 Dec 2026 13:00:00 +0200
+Subject: [PATCH] psplash: LinHT: switch the display on with the picture
 
-psplash clears the screen, then draws the picture and the callsign. On
-the LinHT the display has no double buffering and gets each stage over
-SPI, so the logo disappeared for 0.1 s and came back, although U-Boot had
-already drawn the same picture. Draw the scene in memory and copy it to
-the screen when it is complete.
+To try double buffering, psplash calls FBIOPAN_DISPLAY before it has drawn
+anything. On the LinHT that is the first use of the display, and the
+driver showed its empty buffer: the picture that U-Boot had left went
+black for 60 ms and came back. The driver has no double buffering anyway.
+
+Leave the attempt out, and make the call when the picture is drawn and in
+the buffer of the display: the fbdev emulation of DRM copies it there only
+50 ms after the drawing, fsync() makes it do so at once. The picture is
+the same as the one of U-Boot, so nothing changes on the screen.
+
+Tested on a LinHT Rev C: no blinking any more.
 
 Upstream-Status: Inappropriate [LinHT specific]
 Signed-off-by: Wojciech Kaczmarski <w.kaczmarski@teletra.pl>
 ---
- psplash.c | 16 ++++++++++++++++
- 1 file changed, 16 insertions(+)
-
+diff --git a/psplash-fb.c b/psplash-fb.c
+index 2babb5f..bb6b64c 100644
+--- a/psplash-fb.c
++++ b/psplash-fb.c
+@@ -50,6 +50,18 @@ psplash_fb_flip(PSplashFB *fb, int sync)
+   }
+ }
+ 
++/* The driver copies what is drawn here to the display's own buffer 50 ms
++ * later (deferred I/O). fsync() starts that at once, but a work queue does
++ * it. Without the wait the display came on with its buffer still black. */
++void
++psplash_fb_show (PSplashFB *fb)
++{
++  fsync (fb->fd);
++  usleep (20000);
++  if (ioctl (fb->fd, FBIOPAN_DISPLAY, &fb->fb_var) == -1)
++    perror ("psplash_fb_show: FBIOPAN_DISPLAY");
++}
++
+ void
+ psplash_fb_destroy (PSplashFB *fb)
+ {
+@@ -195,30 +207,11 @@ psplash_fb_new (int angle, int fbdev_id)
+       goto fail;
+     }
+ 
+-  /* Setup double virtual resolution for double buffering */
+-  if (ioctl(fb->fd, FBIOPAN_DISPLAY, &fb_var) == -1) {
+-    fprintf(stderr, "warning: FBIOPAN_DISPLAY not supported, "
+-                    "double buffering disabled\n");
+-  } else {
+-    if (fb_var.yres_virtual == fb_var.yres * 2) {
+-      DBG("Virtual resolution already double");
+-      fb->double_buffering = 1;
+-    } else {
+-      fb_var.yres_virtual = fb_var.yres * 2;
+-      if (ioctl(fb->fd, FBIOPUT_VSCREENINFO, &fb_var) == -1) {
+-        fprintf(stderr, "warning: FBIOPUT_VSCREENINFO failed, "
+-                        "double buffering disabled\n");
+-      } else {
+-        if (ioctl(fb->fd, FBIOGET_FSCREENINFO, &fb_fix) == -1) {
+-          perror(" Error getting the fixed framebuffer info");
+-          goto fail;
+-        } else {
+-          DBG("Virtual resolution set to double");
+-          fb->double_buffering = 1;
+-        }
+-      }
+-    }
+-  }
++  /* LinHT: no double buffering, and no FBIOPAN_DISPLAY to try it. The
++   * first one switches the display on with what the framebuffer has then,
++   * a black screen over the picture of the bootloader: psplash_fb_show()
++   * does it when the scene is drawn. */
++  memcpy (&fb->fb_var, &fb_var, sizeof(struct fb_var_screeninfo));
+ 
+   fb->real_width  = fb->width  = fb_var.xres;
+   fb->real_height = fb->height = fb_var.yres;
+diff --git a/psplash-fb.h b/psplash-fb.h
+index 16e2b20..f41d2bf 100644
+--- a/psplash-fb.h
++++ b/psplash-fb.h
+@@ -49,6 +49,9 @@ typedef struct PSplashFB
+ }
+ PSplashFB;
+ 
++void
++psplash_fb_show (PSplashFB *fb);
++
+ void
+ psplash_fb_destroy (PSplashFB *fb);
+ 
 diff --git a/psplash.c b/psplash.c
-index 64985b1..ed31385 100644
+index 64985b1..90b6df6 100644
 --- a/psplash.c
 +++ b/psplash.c
-@@ -374,6 +374,15 @@ main (int argc, char** argv)
-   sd_notify(0, "READY=1");
- #endif
+@@ -420,6 +420,7 @@ main (int argc, char** argv)
+    * update.
+    */
+   psplash_fb_flip(fb, 1);
++  psplash_fb_show (fb);
  
-+  /* LinHT: draw the scene in memory and show it in one go. On a display
-+   * without double buffering the cleared background was visible for 0.1 s,
-+   * where the bootloader had already shown the same picture. */
-+  char *scene = NULL;
-+  if (!fb->double_buffering)
-+    scene = malloc (fb->stride * fb->real_height);
-+  if (scene)
-+    fb->bdata = scene;
-+
-   /* Clear the background with #ecece1 */
-   psplash_fb_draw_rect (fb, 0, 0, fb->width, fb->height,
-                         PSPLASH_BACKGROUND_COLOR);
-@@ -413,6 +422,13 @@ main (int argc, char** argv)
-   psplash_draw_msg (fb, PSPLASH_STARTUP_MSG);
- #endif
+   psplash_main (fb, pipe_fd, 0);
  
-+  if (scene)
-+    {
-+      memcpy (fb->fdata, scene, fb->stride * fb->real_height);
-+      fb->bdata = fb->fdata;
-+      free (scene);
-+    }
-+
-   /* Scene set so let's flip the buffers. */
-   /* The first time we also synchronize the buffers so we can build on an
-    * existing scene. After the first scene is set in both buffers, only the
