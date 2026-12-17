@@ -14,6 +14,10 @@ SRC_URI += "file://linht-psplash-start.service"
 # linht-menu, as the U-Boot splash draws it (meta-linht-hardware 0006)
 SRC_URI += "file://0001-psplash-LinHT-the-callsign-under-the-picture.patch"
 
+# The same picture as the one that U-Boot left, without clearing the
+# screen first: no blinking at the handover
+SRC_URI += "file://0002-psplash-LinHT-show-the-first-picture-in-one-go.patch"
+
 SPLASH_IMAGES = "file://splash.png;outsuffix=default"
 COLORS = "file://psplash-colors.h"
 

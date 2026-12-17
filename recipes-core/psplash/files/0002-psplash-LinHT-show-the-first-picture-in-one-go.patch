@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Wojciech Kaczmarski <w.kaczmarski@teletra.pl>
+Date: Thu, 17 Dec 2026 10:00:00 +0200
+Subject: [PATCH] psplash: LinHT: show the first picture in one go
+
+psplash clears the screen, then draws the picture and the callsign. On
+the LinHT the display has no double buffering and gets each stage over
+SPI, so the logo disappeared for 0.1 s and came back, although U-Boot had
+already drawn the same picture. Draw the scene in memory and copy it to
+the screen when it is complete.
+
+Upstream-Status: Inappropriate [LinHT specific]
+Signed-off-by: Wojciech Kaczmarski <w.kaczmarski@teletra.pl>
+---
+ psplash.c | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/psplash.c b/psplash.c
+index 64985b1..ed31385 100644
+--- a/psplash.c
++++ b/psplash.c
+@@ -374,6 +374,15 @@ main (int argc, char** argv)
+   sd_notify(0, "READY=1");
+ #endif
+ 
++  /* LinHT: draw the scene in memory and show it in one go. On a display
++   * without double buffering the cleared background was visible for 0.1 s,
++   * where the bootloader had already shown the same picture. */
++  char *scene = NULL;
++  if (!fb->double_buffering)
++    scene = malloc (fb->stride * fb->real_height);
++  if (scene)
++    fb->bdata = scene;
++
+   /* Clear the background with #ecece1 */
+   psplash_fb_draw_rect (fb, 0, 0, fb->width, fb->height,
+                         PSPLASH_BACKGROUND_COLOR);
+@@ -413,6 +422,13 @@ main (int argc, char** argv)
+   psplash_draw_msg (fb, PSPLASH_STARTUP_MSG);
+ #endif
+ 
++  if (scene)
++    {
++      memcpy (fb->fdata, scene, fb->stride * fb->real_height);
++      fb->bdata = fb->fdata;
++      free (scene);
++    }
++
+   /* Scene set so let's flip the buffers. */
+   /* The first time we also synchronize the buffers so we can build on an
+    * existing scene. After the first scene is set in both buffers, only the
