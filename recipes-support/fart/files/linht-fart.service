@@ -1,22 +1,22 @@
-# FART station daemon for the FART mode of linht-menu, which starts and
-# stops it. It is not enabled: FART transmits its callsign every 10 s as
-# long as it runs. The settings come from /var/lib/linht-fart/radio.ini,
-# which the menu writes. Other names and folders than those of FART's own
-# installer (/opt/fart, /etc/fart), so both can be on one radio.
+# FART station daemon for linht-fart-ui.service, which starts and stops it.
+# It is not enabled: with the link on FART transmits its callsign every
+# 10 s. The settings are in /var/lib/linht-fart, linht-menu writes them
+# before the start, then the UI. Other names and folders than those of
+# FART's own installer (/opt/fart, /etc/fart), so both can be on one radio.
 [Unit]
-Description=FART station daemon for linht-menu
+Description=FART station daemon of the LinHT
 # the SX1255 has one user
 Conflicts=linht-zmq-proxy.service fartd.service
-After=linht-zmq-proxy.service linht-chargerd.service linht-menu.service
+After=linht-zmq-proxy.service linht-chargerd.service linht-menu.service linht-fart-ui.service
 # at boot the menu is there about 4 s before the SX1255 sound card
 Wants=dev-snd-by\x2dpath-platform\x2dsound\x400.device
 After=dev-snd-by\x2dpath-platform\x2dsound\x400.device
 # no transmitter without the screen that can switch it off
-BindsTo=linht-menu.service
+BindsTo=linht-fart-ui.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/fartd -c /usr/share/linht-fart/fartd.ini
+ExecStart=/usr/bin/fartd -c /var/lib/linht-fart/fartd.ini
 # the RF helper holds the lines of the PA and the RF switch until it ends
 ExecStopPost=-/usr/bin/linht-tx-off
 RuntimeDirectory=linht-fart

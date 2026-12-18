@@ -1,0 +1,23 @@
+# FART's own screen, the field UI. linht-menu writes the configuration and
+# starts it. Two programs cannot share the display: the start of this unit
+# ends the menu, the end of it starts the menu again.
+[Unit]
+Description=FART field UI
+Conflicts=linht-menu.service linht-gui-test.service
+After=linht-menu.service linht-gui-test.service
+Wants=linht-fart.service
+# opened and closed quickly a few times is no failure
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/linht-fart-ui
+# after a crash: first fartd lets go of the radio, then the menu comes back
+ExecStopPost=-/usr/bin/systemctl stop linht-fart.service
+ExecStopPost=-/usr/bin/systemctl start --no-block linht-menu.service
+# the link is off at every start
+RuntimeDirectory=fart-field-ui
+TimeoutStopSec=15
+Restart=no
+# fartd needs the CPU more than the display
+Nice=10

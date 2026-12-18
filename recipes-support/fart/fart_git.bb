@@ -3,9 +3,8 @@ HOMEPAGE = "https://github.com/M17-Project/FART"
 LICENSE = "GPL-3.0-or-later & GPL-3.0-only & BSD-2-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
-# The station daemon, fartctl and the RF helper of the LinHT, for the FART
-# mode of linht-menu. Not FART's own screen (fart-field-ui), it would share
-# the display with the menu.
+# The station daemon, fartctl, the RF helper of the LinHT and the field UI,
+# FART's own screen. linht-menu hands the display over to it.
 
 # A fixed commit of master: the configuration below is made from the one in
 # FART. v2026.12.13 plus the profiles 14 and 15 and the decoder thread.
@@ -19,6 +18,10 @@ SRC_URI = " \
     git://github.com/M17-Project/liblinht-ctrl.git;protocol=https;branch=main;name=ctrl;destsuffix=liblinht-ctrl \
     https://www.3gpp.org/ftp/Specs/archive/38_series/38.212/38212-f20.zip;name=spec;unpack=0 \
     file://linht-fart.service \
+    file://linht-fart-ui.service \
+    file://linht-fart-ui \
+    file://sound.conf \
+    file://0001-field-ui-exit-command-and-light-at-the-start.patch \
 "
 SRC_URI[spec.sha256sum] = "74f51f41d940f0a3bdca28ee5d55ab44de13bb367a759590e2b9147e681f047b"
 
@@ -32,7 +35,7 @@ SRCREV_FORMAT = "fart_ctrl"
 S = "${WORKDIR}/git"
 CTRL = "${WORKDIR}/liblinht-ctrl"
 
-DEPENDS = "alsa-lib libgpiod libsx1255 systemd"
+DEPENDS = "alsa-lib libgpiod libsx1255 raylib systemd"
 
 inherit cmake pkgconfig python3native systemd
 
@@ -46,12 +49,14 @@ EXTRA_OECMAKE = " \
     -DFART_ALSA_PERIOD_US=512 \
     -DFART_ALSA_RX_BUFFER_US=4000 \
     -DFART_SPEC_DIR=${WORKDIR} \
-    -DFART_FIELD_UI=OFF \
+    -DFART_FIELD_UI=ON \
     -DFART_FIELD_UI_DESKTOP=OFF \
     -DFART_PLATFORM_RPI_SX1255=OFF \
     -DSX1255_LIB=${STAGING_LIBDIR}/libsx1255.a \
     -DLINHT_CTRL_LIB=${CTRL}/liblinht-ctrl.a \
     -DLINHT_CTRL_INCLUDE=${CTRL}/include \
+    -DFU_LINHT_CTRL_LIB=${CTRL}/liblinht-ctrl.a \
+    -DFU_LINHT_CTRL_INCLUDE=${CTRL}/include \
 "
 
 do_configure:prepend() {
@@ -74,23 +79,37 @@ do_install:append() {
     done
     test -x ${D}${bindir}/fart-linht-ctl || bbfatal "fart-linht-ctl was not built (libsx1255, liblinht-ctrl)"
 
-    # FART's configuration of the LinHT with the folders of linht-fart.service
+    test -x ${D}${bindir}/fart-field-ui || bbfatal "fart-field-ui was not built (raylib)"
+    # the recorder for the manual and the test of the link states
+    rm -f ${D}${bindir}/fart-field-ui-rec ${D}${bindir}/fart-field-linkq
+    # FART's own installer packs it, cmake does not install it
+    install -m 0755 ${B}/tools/keygen/fart-keygen ${D}${bindir}/
+    install -m 0755 ${WORKDIR}/linht-fart-ui ${D}${bindir}/
+
+    # FART's configuration of the LinHT with the folders of linht-fart.service.
+    # Without its comments: the field UI reads the first 16 KB of the file and
+    # writes them back when the callsign changes, with them it has 21 KB.
     install -d ${D}${datadir}/linht-fart
     sed -e 's|/opt/fart/bin/|${bindir}/|g' \
         -e 's|/var/lib/fart-field|/var/lib/linht-fart|g' \
         -e 's|/var/lib/fart|/var/lib/linht-fart|g' \
         -e 's|/etc/fart|/var/lib/linht-fart|g' \
         -e 's|/run/fart|/run/linht-fart|g' \
+        -e 's|^include = -/var/lib/linht-fart/radio.ini|include = -/var/lib/linht-fart/linht.ini\n&|' \
+        -e '/^[[:space:]]*#/d' -e 's|[[:space:]][[:space:]]*#.*||' -e '/^[[:space:]]*$/d' \
         ${S}/platform/linht/configs/fartd.ini > ${D}${datadir}/linht-fart/fartd.ini
     chmod 0644 ${D}${datadir}/linht-fart/fartd.ini
     grep -q '^include = -/var/lib/linht-fart/radio.ini' ${D}${datadir}/linht-fart/fartd.ini || \
         bbfatal "fartd.ini has no include of radio.ini any more"
 
+    echo "version=${PV}" > ${D}${datadir}/linht-fart/VERSION
+    install -m 0644 ${WORKDIR}/sound.conf ${D}${datadir}/linht-fart/
     install -D -m 0644 ${WORKDIR}/linht-fart.service ${D}${systemd_system_unitdir}/linht-fart.service
+    install -m 0644 ${WORKDIR}/linht-fart-ui.service ${D}${systemd_system_unitdir}/
 }
 
 # linht-menu starts it
-SYSTEMD_SERVICE:${PN} = "linht-fart.service"
+SYSTEMD_SERVICE:${PN} = "linht-fart.service linht-fart-ui.service"
 SYSTEMD_AUTO_ENABLE = "disable"
 
-FILES:${PN} += "${datadir}/linht-fart"
+FILES:${PN} += "${datadir}/linht-fart ${datadir}/field-ui"

@@ -1,0 +1,249 @@
+field-ui: an exit command, the light on at the start
+
+For a menu that starts the UI: with --exit-cmd ESC on a tab asks, runs the
+command and ends the UI. The display is lit with the first frame when the
+program before left it dark.
+
+Upstream-Status: Pending
+---
+diff --git a/platform/linht/field-ui/src/app.c b/platform/linht/field-ui/src/app.c
+index f813509..46dd541 100644
+--- a/platform/linht/field-ui/src/app.c
++++ b/platform/linht/field-ui/src/app.c
+@@ -1531,7 +1531,9 @@ static void run_open(struct fu_app *a, enum fu_screen back)
+ /* Keys that work on every main screen. */
+ /*
+  * The only keys that work on every main screen: P1 and P2 (KEY_LEFT,
+- * KEY_RIGHT) step through the tabs. No hidden shortcuts on the digits,
++ * KEY_RIGHT) step through the tabs, and ESC on a tab ends the UI after a
++ * question when there is a program to go back to (--exit-cmd). No hidden
++ * shortcuts on the digits,
+  * "*", "#" or "0" (UX.md): every action has its place in a menu, and the
+  * transmitter follows the PTT only.
+  */
+@@ -1540,8 +1542,16 @@ static bool global_key(struct fu_app *a, const struct fu_station *st,
+ {
+     enum fu_screen t = fu_screen_tab(a, a->screen);
+ 
+-    (void)st; (void)now; (void)act;
++    (void)st; (void)act;
+     switch (k) {
++    case FK_ESC:
++        if (!a->can_exit || a->screen >= FS_NTABS)
++            return false;
++        if (test_running(a) || a->ft_active || a->pa_active)
++            fu_app_toast(a, "stop the test first", now);
++        else
++            confirm_open(a, CF_EXIT);
++        return true;
+     case FK_LEFT:
+         go_tab(a, (enum fu_screen)((t + FS_NTABS - 1) % FS_NTABS));
+         return true;
+@@ -2934,6 +2944,9 @@ bool fu_app_key(struct fu_app *a, const struct fu_station *st,
+         case CF_NEW_KEY:
+             act->type = FA_NEW_KEY;
+             break;
++        case CF_EXIT:
++            act->type = FA_EXIT;
++            break;
+         }
+         return true;
+     }
+diff --git a/platform/linht/field-ui/src/app.h b/platform/linht/field-ui/src/app.h
+index d7de39b..5a2b833 100644
+--- a/platform/linht/field-ui/src/app.h
++++ b/platform/linht/field-ui/src/app.h
+@@ -87,7 +87,8 @@ enum fu_confirm_for { CF_PERF_START, CF_TEST_STOP, CF_PA_LEVEL, CF_TUNE,
+                       CF_KEY_TRUST /* the key of the PEER view: verified */,
+                       CF_KEY_REPLACE /* the same for a station with a new
+                                         key: its old key is denied */,
+-                      CF_NEW_KEY /* a new key of this station */ };
++                      CF_NEW_KEY /* a new key of this station */,
++                      CF_EXIT /* ESC on a tab: end the UI */ };
+ 
+ /* Rows of the SET screen. The rows after SR_ROLE belong to a role: Net
+  * name, Network, Beacon and Uplink of a hotspot, Network of a client. */
+@@ -237,6 +238,7 @@ enum fu_act {
+                                 * station (fu_key_cmd()) */
+     FA_SET_AUTH,               /* value = index of fu_auth_mode */
+     FA_NEW_KEY,                /* a new key pair of this station */
++    FA_EXIT,                   /* link off, the exit command, end */
+     FA_SET_ROLE,               /* value = enum fu_role: role.ini, then the
+                                 * role command restarts fartd */
+     FA_ROLECONF,               /* app.rc_want: role.ini, the restart */
+@@ -590,6 +592,7 @@ struct fu_app {
+     bool edit_signed;          /* '#' changes the sign */
+     enum fu_confirm_for confirm_for;
+     enum fu_screen confirm_back;
++    bool can_exit;             /* ESC on a tab ends the UI (--exit-cmd) */
+     int ping_count;            /* pings of the PEER view */
+     int perf_minutes;
+     int mark_no;
+diff --git a/platform/linht/field-ui/src/backlight.c b/platform/linht/field-ui/src/backlight.c
+index 1f5eeab..f19a3a7 100644
+--- a/platform/linht/field-ui/src/backlight.c
++++ b/platform/linht/field-ui/src/backlight.c
+@@ -90,6 +90,25 @@ static int out_set(const struct fu_pwm_out *o, bool on)
+     return 0;
+ }
+ 
++bool fu_backlight_dark(const struct fu_backlight *b)
++{
++    const struct fu_pwm_out *o = &b->out[FU_BL_LCD];
++    char path[PATH_MAX];
++    long long duty = -1;
++    FILE *f;
++
++    if (!o->chip[0])
++        return false;
++    snprintf(path, sizeof(path), "%s/pwm%d/duty_cycle", o->chip, o->channel);
++    f = fopen(path, "r");
++    if (!f)
++        return false;
++    if (fscanf(f, "%lld", &duty) != 1)
++        duty = -1;
++    fclose(f);
++    return duty == 0;
++}
++
+ int fu_backlight_set(struct fu_backlight *b, bool on)
+ {
+     int rc = 0;
+diff --git a/platform/linht/field-ui/src/backlight.h b/platform/linht/field-ui/src/backlight.h
+index a01e27c..e5206c1 100644
+--- a/platform/linht/field-ui/src/backlight.h
++++ b/platform/linht/field-ui/src/backlight.h
+@@ -65,6 +65,9 @@ int fu_backlight_find(char *out, size_t len, const char *class_dir,
+  * missing), or -1 (fu_backlight_set() then does nothing).
+  */
+ int fu_backlight_open(struct fu_backlight *b, const char *spec);
++/* The display is dark: the program before this one switched it off. A
++ * channel that nobody exported is lit. */
++bool fu_backlight_dark(const struct fu_backlight *b);
+ /* Both on (full) or both off: export each channel when needed, period,
+  * duty, enable. Returns 0 when every output that was found took it, or
+  * -1. */
+diff --git a/platform/linht/field-ui/src/main.c b/platform/linht/field-ui/src/main.c
+index eb3f129..b329f63 100644
+--- a/platform/linht/field-ui/src/main.c
++++ b/platform/linht/field-ui/src/main.c
+@@ -81,6 +81,7 @@ struct opts {
+     const char *role_cmd;      /* apply a new role.ini: the USB network
+                                 * of the role, then the restart of fartd */
+     const char *keygen_cmd;    /* fart-keygen (SET, Station key) */
++    const char *exit_cmd;      /* ESC on a tab runs it and ends the UI */
+     const char *fartd_err_cmd; /* last error of fartd (one line) */
+     const char *cpu_temp;      /* thermal zone of the CPU (millidegrees) */
+     const char *proc_stat;     /* CPU load per core */
+@@ -115,6 +116,7 @@ struct ctx {
+     bool fartd_ok;
+     unsigned long set_pid;     /* status.pid of the fartd that got the
+                                 * transmitter, HELLO and level of the UI */
++    bool leaving;              /* FA_EXIT: the next pass ends the UI */
+     int hello_set;             /* HELLO interval set in fartd: 0 default,
+                                 * -1 unknown */
+     bool aim_tx;               /* TX switched on for aiming (link off) */
+@@ -2706,6 +2708,13 @@ static void do_action(struct ctx *c, const struct fu_action *a, double now)
+     case FA_NEW_KEY:
+         new_key(c, now);
+         break;
++    case FA_EXIT:
++        /* the main loop draws the toast, then ends */
++        link_set(c, false, now);
++        c->app.overlay[0] = '\0';
++        fu_app_toast(&c->app, "stopping FART...", now);
++        c->leaving = true;
++        break;
+     case FA_SET_ROLE: {
+         struct fu_roleconf rc = c->app.rc;
+ 
+@@ -3011,6 +3020,9 @@ static void usage(FILE *f)
+ "                        (/opt/fart/bin/fart-mode role-apply)\n"
+ "      --keygen-cmd CMD  fart-keygen, for a new key of the station\n"
+ "                        (/opt/fart/bin/fart-keygen)\n"
++"      --exit-cmd CMD    ESC on a tab asks, runs CMD (it stops fartd) and\n"
++"                        ends the UI, for a menu that started it\n"
++"                        (default: none, ESC does nothing there)\n"
+ "      --restart-s S     fartd must be back within S seconds, else the\n"
+ "                        old settings come back (30)\n"
+ "      --fartd-err-cmd CMD  last error line of fartd (journalctl)\n"
+@@ -3067,11 +3079,13 @@ int main(int argc, char **argv)
+         { "loadavg", 1, 0, 46 }, { "version-file", 1, 0, 47 },
+         { "role-ini", 1, 0, 48 }, { "role-cmd", 1, 0, 49 },
+         { "m33-shm", 1, 0, 50 }, { "m33-fw", 1, 0, 51 },
++        { "exit-cmd", 1, 0, 52 },
+         { "help", 0, 0, 'h' }, { 0, 0, 0, 0 },
+     };
+     struct opts *o = &c.o;
+     char keys[512] = "", *kp = NULL;
+     int kfd = -1, opt, shot_no = 0;
++    bool lit = false;
+     double next_key = 0;
+ 
+     o->socket = getenv("FART_FIELD_UI_SOCKET") ? getenv("FART_FIELD_UI_SOCKET")
+@@ -3193,6 +3207,7 @@ int main(int argc, char **argv)
+         case 49: o->role_cmd = optarg; break;
+         case 50: o->m33_shm = optarg; break;
+         case 51: o->m33_fw = optarg; break;
++        case 52: o->exit_cmd = optarg; break;
+         case 'h': usage(stdout); return 0;
+         default: usage(stderr); return 2;
+         }
+@@ -3219,6 +3234,7 @@ int main(int argc, char **argv)
+     fu_input_set_guard(on_guard);
+     fu_ctl_init(&c.ctl, o->socket);
+     fu_app_init(&c.app);
++    c.app.can_exit = o->exit_cmd && o->exit_cmd[0];
+     wf_host = wf_host_ops;
+     wf_host.user = &c;
+     fu_wfa_init(&c.app.wf, &wf_host);
+@@ -3579,6 +3595,22 @@ int main(int argc, char **argv)
+             if ((!c.app.bl_off || shot) && fu_ui_draw(&v, shot) && shot)
+                 fprintf(stderr, "fart-field-ui: screenshot %s\n", shot);
+         }
++        /* The menu before this UI can leave the display dark, so that the
++         * change does not flash: lit with the first frame on it. */
++        if (!lit) {
++            lit = true;
++            if (fu_backlight_dark(&c.bl))
++                bl_apply(&c, true);
++        }
++        if (c.leaving) {
++            struct fu_event e;
++            int rc = system(o->exit_cmd);
++
++            ev_begin(&e, "ui_exit");
++            fu_event_bool(&e, "ok", rc == 0);
++            ev_send(&c, &e);
++            break;
++        }
+         if (o->screenshot && shot == o->screenshot)
+             break;
+     }
+@@ -3590,7 +3622,9 @@ int main(int argc, char **argv)
+     if (c.app.aim)
+         aim_set(&c, false, mono());
+     fu_tone_stop();
+-    if (c.bl.state == 0)
++    if (c.app.can_exit)
++        bl_apply(&c, false);   /* the menu lights it with its first frame */
++    else if (c.bl.state == 0)
+         bl_apply(&c, true);    /* else it stays dark for the next program */
+     if (!o->no_led)
+         fu_led_close();
+diff --git a/platform/linht/field-ui/src/ui.c b/platform/linht/field-ui/src/ui.c
+index 88bc05f..ea0515c 100644
+--- a/platform/linht/field-ui/src/ui.c
++++ b/platform/linht/field-ui/src/ui.c
+@@ -2052,6 +2052,11 @@ static void screen_confirm(const struct fu_view *v)
+         text(2, ly(4), C_TXT, "confirm the new key.");
+         text(2, ly(5), C_DIM, "fartd restarts");
+         break;
++    case CF_EXIT:
++        text(2, ly(0), C_WARN, "LEAVE FART?");
++        text(2, ly(1), C_TXT, a->link.on ? "The link goes off and" : "Back to the menu,");
++        text(2, ly(2), C_TXT, "fartd stops.");
++        break;
+     case CF_PA_UNLOCK:
+         text(2, ly(0), C_WARN, "UNLOCK PA, UP TO 3 W");
+         text(2, ly(1), C_TXT, "Antenna attached to");

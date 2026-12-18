@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# fart-field-ui with the folders of linht-fart.service. Not there: the link
+# mode, the field and PA tests and the roles (fart-link, fart-mode, ...).
+RUN=/run/linht-fart
+VAR=/var/lib/linht-fart
+SHARE=/usr/share/linht-fart
+UNIT=linht-fart.service
+
+exec /usr/bin/fart-field-ui \
+    --socket $RUN/fartd.ctl \
+    --fartd-ini $VAR/fartd.ini \
+    --radio-ini $VAR/radio.ini \
+    --role-ini $VAR/role.ini \
+    --ui-conf $VAR/ui.conf \
+    --link-conf $VAR/link.conf \
+    --fallback $VAR/ui-events.jsonl \
+    --ft-conf $SHARE/sound.conf \
+    --version-file $SHARE/VERSION \
+    --keygen-cmd /usr/bin/fart-keygen \
+    --restart-cmd "systemctl reset-failed $UNIT 2>/dev/null; systemctl restart --no-block $UNIT" \
+    --fartd-err-cmd "journalctl -u $UNIT -n 40 -o cat --no-pager 2>/dev/null | awk '/\\] error: /{e=\$0} END{print e}' | sed -E 's/.*\\] error: //'" \
+    --exit-cmd "systemctl stop $UNIT"
