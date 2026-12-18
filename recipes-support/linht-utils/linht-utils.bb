@@ -84,8 +84,16 @@ do_compile() {
     # linht-menu: the main menu, uses the text editor of gui_test
     cd ${S}/linht-menu
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
-         menu.c keypad.c spectrum.c sats.c fart.c demo.c ../tests/gui_test/sms_edit.c -o linht-menu \
+         menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ../tests/gui_test/sms_edit.c -o linht-menu \
          -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lpredict -lasound -lpthread -lm
+
+    # linht-coremark: the CPU benchmark of EXTRA (submodule, unchanged), on one
+    # or both cores (M1, M2)
+    cd ${S}/coremark
+    ${CC} ${CFLAGS} ${LDFLAGS} -O2 -DMULTITHREAD=2 -DUSE_PTHREAD -DPERFORMANCE_RUN=1 \
+         -DITERATIONS=0 -DFLAGS_STR='"-O2"' -Iposix -I. core_list_join.c core_main.c \
+         core_matrix.c core_state.c core_util.c posix/core_portme.c -o linht-coremark \
+         -lpthread -lrt
 
     # linht-tetra: TETRA TMO and DMO, started by linht-menu
     cd ${S}/linht-tetra
@@ -115,6 +123,11 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+
+    # linht-siggen: the RF signal generator of EXTRA, started by linht-menu
+    cd ${S}/linht-siggen
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-siggen.c -o linht-siggen -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-volume-ctrl: the volume knob (linht-volume-ctrl.service)
     cd ${S}/volume_ctrl
@@ -172,6 +185,8 @@ do_install() {
      install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
      install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
      install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
+     install -m 0755 ${S}/coremark/linht-coremark ${D}${bindir}/
+     install -m 0755 ${S}/linht-siggen/linht-siggen ${D}${bindir}/
      install -m 0755 ${S}/linht-fbmsg/linht-fbmsg ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
