@@ -11,8 +11,8 @@ S = "${WORKDIR}/git"
 inherit systemd
 
 # libtetra and openacelp are static libraries: needed for the build only
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp"
-RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom"
+DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
+RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
 
 # The postinst of this package enables and restarts every service of this
 # list, also on each package update. So not in it:
@@ -124,6 +124,12 @@ do_compile() {
          linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
+    # linht-rade: RADE V2 of FreeDV, transmit only, started by linht-menu
+    cd ${S}/linht-rade
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-rade.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-rade \
+         -lrade -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+
     # linht-doom: Doom of EXTRA (doomgeneric, a submodule), with the game data
     # of the recipe freedoom. It takes over the display (linht-doom.service)
     cd ${S}/doom
@@ -193,6 +199,7 @@ do_install() {
      install -m 0755 ${S}/coremark/linht-coremark ${D}${bindir}/
      install -m 0755 ${S}/linht-siggen/linht-siggen ${D}${bindir}/
      install -m 0755 ${S}/doom/linht-doom ${D}${bindir}/
+     install -m 0755 ${S}/linht-rade/linht-rade ${D}${bindir}/
      install -D -m 0644 ${S}/doom/linht-doom.service ${D}${systemd_unitdir}/system/linht-doom.service
      install -m 0755 ${S}/linht-fbmsg/linht-fbmsg ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
