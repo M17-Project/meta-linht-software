@@ -8,6 +8,9 @@ Description=FART station daemon for linht-menu
 # the SX1255 has one user
 Conflicts=linht-zmq-proxy.service fartd.service
 After=linht-zmq-proxy.service linht-chargerd.service linht-menu.service
+# at boot the menu is there about 4 s before the SX1255 sound card
+Wants=dev-snd-by\x2dpath-platform\x2dsound\x400.device
+After=dev-snd-by\x2dpath-platform\x2dsound\x400.device
 # no transmitter without the screen that can switch it off
 BindsTo=linht-menu.service
 
