@@ -12,7 +12,7 @@ inherit systemd
 
 # libtetra and openacelp are static libraries: needed for the build only
 DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp"
-RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus"
+RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom"
 
 # The postinst of this package enables and restarts every service of this
 # list, also on each package update. So not in it:
@@ -124,6 +124,11 @@ do_compile() {
          linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
+    # linht-doom: Doom of EXTRA (doomgeneric, a submodule), with the game data
+    # of the recipe freedoom. It takes over the display (linht-doom.service)
+    cd ${S}/doom
+    oe_runmake CC="${CC}" CFLAGS="${CFLAGS} -O2" LDFLAGS="${LDFLAGS}"
+
     # linht-siggen: the RF signal generator of EXTRA, started by linht-menu
     cd ${S}/linht-siggen
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
@@ -187,6 +192,8 @@ do_install() {
      install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
      install -m 0755 ${S}/coremark/linht-coremark ${D}${bindir}/
      install -m 0755 ${S}/linht-siggen/linht-siggen ${D}${bindir}/
+     install -m 0755 ${S}/doom/linht-doom ${D}${bindir}/
+     install -D -m 0644 ${S}/doom/linht-doom.service ${D}${systemd_unitdir}/system/linht-doom.service
      install -m 0755 ${S}/linht-fbmsg/linht-fbmsg ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
@@ -214,6 +221,7 @@ do_install() {
      # Full source tree for on-device inspection
      install -d ${D}/root/LinHT-utils
      cp -R ${S}/* ${D}/root/LinHT-utils/
+     rm -rf ${D}/root/LinHT-utils/doom/build
 }
 
 FILES:${PN} += "/root/LinHT-utils \
@@ -223,6 +231,7 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-gui-test.service \
                 ${systemd_unitdir}/system/linht-gui-test.service.d \
                 ${systemd_unitdir}/system/linht-menu.service \
+                ${systemd_unitdir}/system/linht-doom.service \
                 ${systemd_unitdir}/system/linht-keypad-dark.service"               
 
 
