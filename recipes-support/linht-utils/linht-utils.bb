@@ -1,7 +1,17 @@
 SUMMARY = "Utilities for the LinHT handheld transceiver"
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
-LICENSE = "CLOSED"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=d41d8cd98f00b204e9800998ecf8427e"
+# Our programs are GPL-3.0-or-later. Compiled in or built beside them: Doom
+# (GPL-2.0-or-later), Codec2-mod (LGPL-2.1-only), opus (BSD-3-Clause),
+# micro-ecc (BSD-2-Clause), CoreMark (Apache-2.0), GTCRN and m17sig.c (MIT),
+# the menu font (OFL-1.1) and sha-2 (Unlicense).
+LICENSE = "GPL-3.0-or-later & GPL-2.0-or-later & LGPL-2.1-only & BSD-3-Clause & BSD-2-Clause & Apache-2.0 & MIT & OFL-1.1 & Unlicense"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
+                    file://doom/doomgeneric/LICENSE;md5=b234ee4d69f5fce4486a80fdaf4a4263 \
+                    file://linht-m17/codec2-mod/LICENSE;md5=1803fa9c2c3ce8cb06b4861d75310742 \
+                    file://linht-m17/codec2-mod-neural/LICENSE;md5=1803fa9c2c3ce8cb06b4861d75310742 \
+                    file://linht-m17/micro-ecc/LICENSE.txt;md5=5660ea7c0fedb3e43cd1bc79497cb8a7 \
+                    file://linht-m17/sha-2/LICENSE.md;md5=7c2adbe2f5676dde19f7d5fb000756c9 \
+                    file://coremark/LICENSE.md;md5=0a18b17ae63deaa8a595035f668aebe1"
 
 SRC_URI = "gitsm://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
 SRCREV = "${AUTOREV}"

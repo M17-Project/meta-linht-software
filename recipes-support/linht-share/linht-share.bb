@@ -1,5 +1,5 @@
 DESCRIPTION = "LinHT Share Files - Amateur Radio Handheld Transceiver Resources"
-HOMEPAGE = "https://github.com/OE3ANC/LinHT-share"
+HOMEPAGE = "https://github.com/M17-Project/LinHT-share"
 LICENSE = "CLOSED"
 LIC_FILES_CHKSUM = ""
 

@@ -1,10 +1,10 @@
 SUMMARY = "LinHT Web Manager - Lightweight web-based management interface"
 DESCRIPTION = "A web-based management interface for LinHT featuring integrated terminal, file manager, and container management"
-HOMEPAGE = "https://github.com/OE3ANC/linht-web"
-LICENSE = "CLOSED"
-LIC_FILES_CHKSUM = ""
+HOMEPAGE = "https://github.com/M17-Project/linht-web"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=4ae09d45eac4aa08d013b5f2e01c67f6"
 
-SRC_URI = "git://github.com/OE3ANC/linht-web.git;protocol=https;branch=main \
+SRC_URI = "git://github.com/M17-Project/linht-web.git;protocol=https;branch=main \
            file://linht-web.service \
            file://config.yaml"
 
@@ -34,7 +34,7 @@ do_compile() {
     
     # Initialize go.mod if it doesn't exist
     if [ ! -f "go.mod" ]; then
-        go mod init github.com/OE3ANC/linht-web
+        go mod init github.com/M17-Project/linht-web
         go mod tidy
     fi
     

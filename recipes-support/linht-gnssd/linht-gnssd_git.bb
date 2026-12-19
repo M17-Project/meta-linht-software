@@ -4,7 +4,8 @@ offers position, time and satellites on the system D-Bus \
 (org.m17project.linht.Gnss1), watches the NMEA stream, passes it on through a \
 pty and a unix socket, and sets the system clock and the AB1805 RTC from GNSS."
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
-LICENSE = "CLOSED"
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://../LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # Same repository as linht-utils, only the gnssd/ directory is built.
 SRC_URI = "git://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"

@@ -4,7 +4,8 @@ kicks the charger watchdog, sets the charge voltage, offers the readings and \
 battery estimates on the system D-Bus (org.m17project.linht.Charger1) and \
 gives quiet leases, which put the charger in HIZ while the radio receives."
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
-LICENSE = "CLOSED"
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://../LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # Same repository as linht-utils, only the chargerd/ directory is built.
 SRC_URI = "git://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"

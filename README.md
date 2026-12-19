@@ -28,7 +28,8 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
 - **linht-gnssd**: Daemon for the LG77L GNSS receiver on `/dev/ttyLP2`: position, time and satellites on the system D-Bus (`org.m17project.linht.Gnss1`), NMEA pass-through in `/run/linht-gnssd/`, system clock and RTC from GNSS. Enabled at boot. Configuration in `/etc/linht/gnssd.conf`
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`gnssd/`)
 - **linht-web**: Lightweight web-based management interface (terminal, file manager, container management)
-  - Source: [OE3ANC/linht-web](https://github.com/OE3ANC/linht-web)
+  - Source: [M17-Project/linht-web](https://github.com/M17-Project/linht-web)
+  - License: AGPL-3.0
 - **linht-share**: Shared resource files for the LinHT
   - Source: [M17-Project/LinHT-share](https://github.com/M17-Project/LinHT-share)
 - **linht-environment**: Environment variables and shell aliases

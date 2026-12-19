@@ -1,7 +1,7 @@
 SUMMARY = "SoapySDR driver for LinHT (SX1255 over ZMQ)"
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
-LICENSE = "CLOSED"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=d41d8cd98f00b204e9800998ecf8427e"
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://../../LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 SRC_URI = "git://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
 SRCREV = "${AUTOREV}"
