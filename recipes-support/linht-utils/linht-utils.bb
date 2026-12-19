@@ -190,6 +190,10 @@ do_install() {
      install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
      install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
      install -m 0755 ${S}/coremark/linht-coremark ${D}${bindir}/
+     # the same for the Cortex-M33 (EXTRA), built on a PC: an ELF file that
+     # remoteproc loads. Not executable, so it is not stripped here
+     install -D -m 0644 ${S}/coremark-m33/linht-coremark-m33.fw \
+         ${D}${nonarch_base_libdir}/firmware/linht-coremark-m33.fw
      install -m 0755 ${S}/linht-siggen/linht-siggen ${D}${bindir}/
      install -m 0755 ${S}/doom/linht-doom ${D}${bindir}/
      install -m 0755 ${S}/linht-rade/linht-rade ${D}${bindir}/
@@ -218,7 +222,11 @@ do_install() {
      rm -rf ${D}/root/LinHT-utils/doom/build
 }
 
+# linht-coremark-m33.fw is code for the Cortex-M33, not for the A55 cores
+INSANE_SKIP:${PN} += "arch"
+
 FILES:${PN} += "/root/LinHT-utils \
+                ${nonarch_base_libdir}/firmware/linht-coremark-m33.fw \
                 ${systemd_unitdir}/system/linht-first-boot.service \
                 ${systemd_unitdir}/system/linht-volume-ctrl.service \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
