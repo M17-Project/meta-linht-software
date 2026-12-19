@@ -18,6 +18,7 @@ plugins:
   - filemanager
   - hardware
   - cps
+  - clock
   - services
 
 # CPS plugin settings

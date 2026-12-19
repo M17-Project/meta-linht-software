@@ -159,6 +159,11 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-fbmsg.c -o linht-fbmsg
 
+    # linht-clock: sets the clock and the RTC once, for linht-menu and linht-web
+    cd ${S}/linht-clock
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-clock.c ../gnssd/tty.c -o linht-clock -lm
+
     # linht-power-log: battery power and what the radio does, once a second
     cd ${S}/power_log
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
@@ -187,6 +192,7 @@ do_install() {
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
      install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
      install -m 0755 ${S}/power_log/linht-power-log ${D}${bindir}/
+     install -m 0755 ${S}/linht-clock/linht-clock ${D}${bindir}/
      install -m 0755 ${S}/linht-cari/linht-cari ${D}${bindir}/
      install -m 0755 ${S}/linht-cal/linht-cal ${D}${bindir}/
      install -m 0755 ${S}/coremark/linht-coremark ${D}${bindir}/
