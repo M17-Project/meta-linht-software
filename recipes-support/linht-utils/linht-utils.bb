@@ -98,7 +98,7 @@ do_compile() {
     # linht-tetra: TETRA TMO and DMO, started by linht-menu
     cd ${S}/linht-tetra
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-tetra.c slots.c mod.c dem.c -o linht-tetra \
+         linht-tetra.c slots.c mod.c dem.c ../linht-m17/dsp.c ../nr/nr.c ../nr/gtcrn.c -o linht-tetra \
          -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-m17: M17 voice and SMS, started by gui_test in place of the flowgraph,
@@ -113,7 +113,7 @@ do_compile() {
          -I$NN/third_party/opus/celt -I$NN/third_party/opus/include -Icodec2-mod/src \
          linht-m17.c rx.c tx.c dsp.c sign.c m17sig.c sha-2/sha-256.c micro-ecc/uECC.c \
          codec2-mod/src/*.c $NN/src/c2fargan.c $NN/src/c2f_features.c $NN/model/fargan_data.c \
-         $DNN/fargan.c $DNN/nnet.c $DNN/nnet_default.c $DNN/parse_lpcnet_weights.c -o linht-m17 \
+         $DNN/fargan.c $DNN/nnet.c $DNN/nnet_default.c $DNN/parse_lpcnet_weights.c ../nr/nr.c ../nr/gtcrn.c -o linht-m17 \
          -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-analog: FM, AM, USB and LSB, started by linht-menu, with the
@@ -121,13 +121,13 @@ do_compile() {
     # linht-tetra for SSB
     cd ${S}/linht-analog
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-analog \
+         linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-rade: RADE V2 of FreeDV, transmit only, started by linht-menu
     cd ${S}/linht-rade
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-rade.c ../linht-m17/dsp.c ../linht-tetra/mod.c -o linht-rade \
+         linht-rade.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-rade \
          -lrade -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-doom: Doom of EXTRA (doomgeneric, a submodule), with the game data
