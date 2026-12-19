@@ -21,26 +21,15 @@ S = "${WORKDIR}/git"
 inherit systemd
 
 # libtetra and openacelp are static libraries: needed for the build only
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
-RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib cyaml libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
+DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
+RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
 
 # The postinst of this package enables and restarts every service of this
-# list, also on each package update. So not in it:
-# - linht-gui-test.service: linht-menu starts it for M17. Enabled it would
-#   take over from the menu at boot.
-# - linht-first-boot.service: restarted, its script would set up the radio
-#   again and reboot. linht-image enables it in the image only.
+# list, also on each package update. So linht-first-boot.service is not in it:
+# restarted, its script would set up the radio again and reboot. linht-image
+# enables it in the image only.
 SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-keypad-dark.service"
 SYSTEMD_AUTO_ENABLE = "enable"
-
-# Older images enabled gui_test at boot, on such a radio it would take over
-# from the menu. Disabling does not stop a running gui_test. The systemd
-# class appends its part to this postinst.
-pkg_postinst:${PN}() {
-if [ -z "$D" ]; then
-    systemctl disable linht-gui-test.service 2>/dev/null || true
-fi
-}
 
 EXTRA_OEMAKE = ""
 
@@ -86,12 +75,7 @@ do_compile() {
          linht-tx-off.c -o linht-tx-off -llinht-ctrl
 
 
-    # gui_test
-    cd ${S}/tests/gui_test 
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         *.c -o gui_test -lm17 -lt9 -lraylib -lsx1255 -lzmq -llinht-ctrl -lcyaml -lsqlite3 -lsystemd -lm -lpthread -ldl -lrt
-
-    # linht-menu: the main menu, uses the text editor of gui_test
+    # linht-menu: the main menu, with the text editor of the old gui_test
     cd ${S}/linht-menu
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
          menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ring.c ../tests/gui_test/sms_edit.c -o linht-menu \
@@ -111,7 +95,7 @@ do_compile() {
          linht-tetra.c slots.c mod.c dem.c ../linht-m17/dsp.c ../nr/nr.c ../nr/gtcrn.c -o linht-tetra \
          -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
-    # linht-m17: M17 voice and SMS, started by gui_test in place of the flowgraph,
+    # linht-m17: M17 voice and SMS, started by linht-menu in place of the flowgraph,
     # with Codec2-mod, Codec2-mod-neural (FARGAN, the neural voice, 3.3 MB), and
     # for stream signatures micro-ecc and sha-2 (submodules) and m17sig.c
     # compiled in
@@ -182,7 +166,7 @@ do_compile() {
 }
 
 do_install() {
-     # Prepare directory needed by gui_test
+     # the data of linht-menu: its state, the messages, the ringtones
      install -d ${D}${localstatedir}/lib/linht
 
      # install script
@@ -196,7 +180,6 @@ do_install() {
      install -m 0755 ${S}/tests/zmq_proxy/zmq_proxy ${D}${bindir}/
      install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
      install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
-     install -m 0755 ${S}/tests/gui_test/gui_test   ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
@@ -218,22 +201,16 @@ do_install() {
      ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
      ln -sf fb_test     ${D}${bindir}/linht-fb_test
      ln -sf zmq_proxy   ${D}${bindir}/linht-zmq_proxy
-     ln -sf gui_test    ${D}${bindir}/linht-gui_test
 
      # Install systemd service files
      install -d ${D}${systemd_unitdir}/system
      install -m 0644 ${WORKDIR}/linht-first-boot.service  ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-volume-ctrl.service ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-zmq-proxy.service   ${D}${systemd_unitdir}/system/
-     install -m 0644 ${WORKDIR}/linht-gui-test.service    ${D}${systemd_unitdir}/system/ 
-     # the menu and its drop-in for gui_test come with the source: gui_test is
-     # the M17 mode of the menu, and the menu comes back when it ends
+     # the service of the menu comes with the source
      install -m 0644 ${S}/linht-menu/linht-menu.service ${D}${systemd_unitdir}/system/
      # the keypad backlight dark from early boot until the menu lights it
      install -m 0644 ${S}/linht-menu/linht-keypad-dark.service ${D}${systemd_unitdir}/system/
-     install -d ${D}${systemd_unitdir}/system/linht-gui-test.service.d
-     install -m 0644 ${S}/linht-menu/linht-gui-test-menu.conf \
-         ${D}${systemd_unitdir}/system/linht-gui-test.service.d/50-linht-menu.conf
 
      # Full source tree for on-device inspection
      install -d ${D}/root/LinHT-utils
@@ -245,8 +222,6 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-first-boot.service \
                 ${systemd_unitdir}/system/linht-volume-ctrl.service \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
-                ${systemd_unitdir}/system/linht-gui-test.service \
-                ${systemd_unitdir}/system/linht-gui-test.service.d \
                 ${systemd_unitdir}/system/linht-menu.service \
                 ${systemd_unitdir}/system/linht-doom.service \
                 ${systemd_unitdir}/system/linht-keypad-dark.service"               
@@ -255,5 +230,4 @@ FILES:${PN} += "/root/LinHT-utils \
 SRC_URI += "file://linht-first-boot.sh \
             file://linht-first-boot.service \
             file://linht-volume-ctrl.service \
-            file://linht-zmq-proxy.service \
-            file://linht-gui-test.service"                                     
+            file://linht-zmq-proxy.service"                                     

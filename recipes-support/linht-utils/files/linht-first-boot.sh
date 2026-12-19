@@ -4,7 +4,6 @@ set -e
 echo "Disable services during setup..."
 systemctl disable linht-zmq-proxy.service --now
 systemctl disable linht-volume-ctrl.service --now
-systemctl disable linht-gui-test.service --now
 systemctl disable linht-menu.service --now
 
 echo "Running first-boot script..."
@@ -151,7 +150,7 @@ step 5 "Enabling radio services"
 echo "Enable services..."
 systemctl enable linht-zmq-proxy.service
 systemctl enable linht-volume-ctrl.service
-# the menu is the start screen, it starts gui_test for M17
+# the menu is the start screen
 systemctl enable linht-menu.service
 systemctl disable linht-first-boot.service
 

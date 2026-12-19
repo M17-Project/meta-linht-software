@@ -3,8 +3,8 @@
 # ends the menu, the end of it starts the menu again.
 [Unit]
 Description=FART field UI
-Conflicts=linht-menu.service linht-gui-test.service
-After=linht-menu.service linht-gui-test.service
+Conflicts=linht-menu.service
+After=linht-menu.service
 Wants=linht-fart.service
 # opened and closed quickly a few times is no failure
 StartLimitIntervalSec=0
