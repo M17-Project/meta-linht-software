@@ -52,10 +52,15 @@ BOOT=${LINHT_UPDATE_BOOT:-}
 ROOT=${LINHT_UPDATE_ROOT:-/}
 
 # Copied from the running system into the new one (paths below /): the
-# identity of the unit
+# identity of the unit, and what belongs to its user. The programs take their
+# defaults for settings that are new in this version.
 KEEP=(
     etc/machine-id
     'etc/ssh/ssh_host_*'
+    usr/share/linht/settings.yaml # Setup, and the calibration (rf:)
+    var/lib/linht                 # DPD calibration, M17 key, messages, ringtones, pictures
+    var/lib/linht-fart            # FART: its configuration and the station key
+    var/lib/linht-chargerd        # the learned capacity of the battery
 )
 
 # The eMMC: the disk of the running system, the slot that runs and the
