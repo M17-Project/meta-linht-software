@@ -52,21 +52,15 @@ do_configure:prepend() {
 }
 
 do_compile() {
-    # sx1255-spi
+    # linht-sx1255-spi: the registers of the SX1255 from the command line
     cd ${S}/sx1255
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         sx1255-spi.c -o sx1255-spi -lgpiod -lsx1255 -lm
+         sx1255-spi.c -o linht-sx1255-spi -lgpiod -lsx1255 -lm
 
-    # fb_test
-    cd ${S}/tests/fb_test
+    # linht-zmq-proxy: the I/Q samples of the SX1255 over ZMQ
+    cd ${S}/zmq_proxy
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         *.c -o fb_test -lpredict -lm
-
-
-    # zmq_proxy
-    cd ${S}/tests/zmq_proxy
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 \
-         *.c -o zmq_proxy -lzmq -lasound -lm
+         *.c -o linht-zmq-proxy -lzmq -lasound -lm
 
 
     # linht-tx-off
@@ -75,10 +69,10 @@ do_compile() {
          linht-tx-off.c -o linht-tx-off -llinht-ctrl
 
 
-    # linht-menu: the main menu, with the text editor of the old gui_test
+    # linht-menu: the main menu
     cd ${S}/linht-menu
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 -I../tests/gui_test \
-         menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ring.c racer.c racer_snd.c ../tests/gui_test/sms_edit.c -o linht-menu \
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 \
+         menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ring.c racer.c racer_snd.c sms_edit.c -o linht-menu \
          -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lpredict -lasound -lpthread -lm
 
     # linht-coremark: the CPU benchmark of EXTRA (submodule, unchanged), on one
@@ -179,10 +173,8 @@ do_install() {
 
      install -d ${D}${bindir}
 
-     # Install programs with original names
-     install -m 0755 ${S}/sx1255/sx1255-spi      ${D}${bindir}/
-     install -m 0755 ${S}/tests/fb_test/fb_test  ${D}${bindir}/
-     install -m 0755 ${S}/tests/zmq_proxy/zmq_proxy ${D}${bindir}/
+     install -m 0755 ${S}/sx1255/linht-sx1255-spi ${D}${bindir}/
+     install -m 0755 ${S}/zmq_proxy/linht-zmq-proxy ${D}${bindir}/
      install -m 0755 ${S}/tx_off/linht-tx-off   ${D}${bindir}/
      install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
@@ -207,11 +199,6 @@ do_install() {
      install -m 0755 ${S}/linht-fbmsg/linht-fbmsg ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-tle-fetch ${D}${bindir}/
 
-     # Create symlinks with linht- prefix
-     ln -sf sx1255-spi  ${D}${bindir}/linht-sx1255-spi
-     ln -sf fb_test     ${D}${bindir}/linht-fb_test
-     ln -sf zmq_proxy   ${D}${bindir}/linht-zmq_proxy
-
      # Install systemd service files
      install -d ${D}${systemd_unitdir}/system
      install -m 0644 ${WORKDIR}/linht-first-boot.service  ${D}${systemd_unitdir}/system/
@@ -222,10 +209,10 @@ do_install() {
      # the keypad backlight dark from early boot until the menu lights it
      install -m 0644 ${S}/linht-menu/linht-keypad-dark.service ${D}${systemd_unitdir}/system/
 
-     # Full source tree for on-device inspection
+     # The source for on-device inspection, without the test programs
      install -d ${D}/root/LinHT-utils
      cp -R ${S}/* ${D}/root/LinHT-utils/
-     rm -rf ${D}/root/LinHT-utils/doom/build
+     rm -rf ${D}/root/LinHT-utils/doom/build ${D}/root/LinHT-utils/tests
 }
 
 # linht-coremark-m33.fw is code for the Cortex-M33, not for the A55 cores
