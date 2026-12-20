@@ -1,0 +1,5 @@
+# containerd keeps its data on the data partition, as Docker does
+# (/etc/docker/daemon.json): it is then the same for both system slots and
+# linht-update does not have to copy it.
+version = 3
+root = "/home/.containerd"

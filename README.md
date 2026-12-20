@@ -36,6 +36,7 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
 - **networkd-usb0-restart**: systemd service that restarts networkd after boot for `usb0`
 - **linht-data-partition**: adds two partitions on the first boot, behind the 4 GiB system partition of the image (slot A): slot B of the same size, and the data partition on the rest of the eMMC, mounted on `/home`. Both are kept when the image is flashed again
 - **linht-update**: `linht-update <file>` writes a newer system into the slot that is not running (A or B), switches to it and reboots; the running system and `/home` are not touched. The file is a package of linht-build (`.tar.gz`), the image from it (`.wic.zst`) or the `rootfs.tar.zst` of an image build. The Update page of `linht-web` uploads it and starts the update. Flashing with `uuu` starts slot A again
+- **linht-docker-data**: Docker and containerd keep their data in `/home/.docker` and `/home/.containerd`, on the data partition: the same containers, images and volumes for both slots, kept by an update and by flashing
 - **linht-usb-gadget**: the USB network as a configfs NCM gadget with stable MAC addresses (replaces the kernel's g_ether)
 
 ### Hardware control libraries

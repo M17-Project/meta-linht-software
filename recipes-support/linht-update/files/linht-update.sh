@@ -23,7 +23,8 @@
 # from a shell.
 #
 # What the new system gets from the running one: the list in KEEP below.
-# /home is the data partition and the same for both slots. Everything else
+# /home is the data partition and the same for both slots, the containers of
+# Docker are there too (linht-docker-data). Everything else
 # is as in the image, also /etc. linht-first-boot runs on the first start of
 # the new system, as after a flash.
 #
@@ -51,12 +52,10 @@ BOOT=${LINHT_UPDATE_BOOT:-}
 ROOT=${LINHT_UPDATE_ROOT:-/}
 
 # Copied from the running system into the new one (paths below /): the
-# identity of the unit and the containers of the user
+# identity of the unit
 KEEP=(
     etc/machine-id
     'etc/ssh/ssh_host_*'
-    var/lib/docker
-    var/lib/containerd
 )
 
 # The eMMC: the disk of the running system, the slot that runs and the
@@ -247,8 +246,7 @@ mount -t ext4 "$target" "$slot_dir" || die "slot $TARGET_SLOT could not be mount
 rsync -aH $xattrs --numeric-ids --exclude=/lost+found "$new/" "$slot_dir/" \
     || die "the system could not be copied into slot $TARGET_SLOT"
 
-# From the running system. The containers can be large: they must fit into
-# the slot beside the system, and Docker must not write while they are read.
+# From the running system
 keep=()
 for p in "${KEEP[@]}"; do
     # shellcheck disable=SC2086  # the patterns are meant to be expanded
@@ -257,14 +255,6 @@ for p in "${KEEP[@]}"; do
     done
 done
 if [ ${#keep[@]} -gt 0 ]; then
-    need=$(cd "${ROOT%/}/" && du -skc "${keep[@]}" 2>/dev/null | tail -n1 | cut -f1)
-    free=$(df -k --output=avail "$slot_dir" | tail -n1)
-    # 16 MiB stay free in the slot
-    [ "$need" -lt "$((free - 16384))" ] \
-        || die "the data kept from the running system ($((need / 1024)) MiB, mostly /var/lib/docker) does not fit into slot $TARGET_SLOT ($((free / 1024)) MiB free): remove containers or images first"
-    if [ -z "$TEST_TARGET" ]; then
-        systemctl stop docker.socket docker.service containerd.service 2>/dev/null
-    fi
     (cd "${ROOT%/}/" && rsync -aHR $xattrs --numeric-ids "${keep[@]}" "$slot_dir/") \
         || die "the data kept from the running system could not be copied into slot $TARGET_SLOT"
 fi

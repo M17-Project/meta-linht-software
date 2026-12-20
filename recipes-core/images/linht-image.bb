@@ -169,7 +169,7 @@ CORE_IMAGE_EXTRA_INSTALL:remove = "networkmanager modemmanager dhcpcd ifupdown n
 # system into the partition that is not running and switches to it; a flash
 # and an update both keep /home.
 CORE_IMAGE_EXTRA_INSTALL:remove = "cl-growfs-rootfs"
-IMAGE_INSTALL:append = " linht-data-partition linht-update"
+IMAGE_INSTALL:append = " linht-data-partition linht-update linht-docker-data"
 
 # linht-update can install the rootfs.tar.zst of this image on a running unit
 # (and the wic image, which is what a package of linht-build has). Extended
