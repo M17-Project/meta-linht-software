@@ -2,11 +2,14 @@
 # linht-update: put a new system on the running LinHT.
 #
 #   linht-update [--no-reboot] linht-revc-<version>-<time>.tar.gz
+#   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.wic.zst
 #   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.tar.zst
 #
-# The archive is a release or nightly package of linht-build (.tar.gz), or
-# only the root file system from it (.rootfs.tar.zst). The root file system
-# is unpacked on the data partition (/home), the running root partition is
+# The archive is a release or nightly package of linht-build (.tar.gz), the
+# image that is in it (.wic.zst, what uuu flashes), or the root file system
+# of an image build as an archive (.rootfs.tar.zst). The new system is put on
+# the data partition (/home): the image as a file, whose root partition is
+# mounted read-only, or the archive unpacked. The running root partition is
 # then made the same as it with rsync, the kernel and the device tree are
 # copied to the boot partition, and the unit reboots. linht-web starts this
 # from its Update page, it also works from a shell.
@@ -53,7 +56,7 @@ for arg in "$@"; do
         *) archive=$arg ;;
     esac
 done
-[ -n "$archive" ] || { echo "usage: linht-update [--no-reboot] <package.tar.gz | rootfs.tar.zst>" >&2; exit 2; }
+[ -n "$archive" ] || { echo "usage: linht-update [--no-reboot] <package.tar.gz | image.wic.zst | rootfs.tar.zst>" >&2; exit 2; }
 
 mkdir -p "$WORK" || exit 1
 exec 9>"$WORK/lock"
@@ -96,10 +99,33 @@ screen_end() {
     menu_stopped=no
 }
 
+# The new system in $WORK: rootfs is the unpacked archive, or the mount point
+# of the root partition in image.wic
+new=$WORK/rootfs
+image=$WORK/image.wic
+new_remove() {
+    if mountpoint -q "$new" 2>/dev/null; then
+        umount "$new" || umount -l "$new"
+    fi
+    rm -rf "$new" "$image"
+}
+
+# The image from stdin into $image, its root partition mounted on $new.
+# Sparse: the image is 4 GiB and half of it is empty.
+image_mount() {
+    local start sectors
+    dd of="$image" bs=1M conv=sparse status=none || return 1
+    # partition 2 is the root partition (linht-mcm-imx93.wks.in)
+    read -r start sectors < <(partx -g -o START,SECTORS --nr 2 "$image") || return 1
+    [ -n "$start" ] && [ -n "$sectors" ] || return 1
+    mount -t ext4 -o ro,noload,loop,offset=$((start * 512)),sizelimit=$((sectors * 512)) "$image" "$new"
+}
+
 die() {
     echo
     echo "FAILED: $*"
     status "failed $*"
+    new_remove
     screen_end
     exit 1
 }
@@ -124,16 +150,18 @@ echo "Installed: $(version_of "${ROOT%/}/etc/os-release")"
 step "Unpacking"
 screen_start
 screen 1 "Unpacking - keep power on"
-new=$WORK/rootfs
-rm -rf "$new"
+new_remove
 mkdir "$new" || die "cannot create $new"
 case "$archive" in
     *.tar.gz|*.tgz)
-        # a package of linht-build: the root file system is one of its files,
-        # passed on as it is read, without a copy of it on /home
-        tar -xzOf "$archive" --wildcards '*.rootfs.tar.zst' \
-            | tar --zstd -xpf - -C "$new" --numeric-owner --xattrs --xattrs-include='*' \
-            || die "no root file system (.rootfs.tar.zst) could be unpacked from the package (not a LinHT package, damaged upload, or /home is full)"
+        # a package of linht-build: the image is one of its files, unpacked as
+        # it is read, without a copy of the compressed image on /home
+        tar -xzOf "$archive" --wildcards '*.rootfs.wic.zst' | zstd -dc | image_mount \
+            || die "no image (.rootfs.wic.zst) could be unpacked from the package (not a LinHT package, damaged upload, or /home is full)"
+        ;;
+    *.wic.zst)
+        zstd -dc "$archive" | image_mount \
+            || die "the image could not be unpacked (damaged upload, or /home is full)"
         ;;
     *)
         tar --zstd -xpf "$archive" -C "$new" --numeric-owner --xattrs --xattrs-include='*' \
@@ -217,7 +245,7 @@ sync
 [ $rc = 0 ] || die "the kernel could not be copied to the boot partition (rsync code $rc), run the update again"
 
 step "Cleaning up"
-rm -rf "$new"
+new_remove
 sync
 
 echo

@@ -169,9 +169,11 @@ CORE_IMAGE_EXTRA_INSTALL:remove = "networkmanager modemmanager dhcpcd ifupdown n
 CORE_IMAGE_EXTRA_INSTALL:remove = "cl-growfs-rootfs"
 IMAGE_INSTALL:append = " linht-data-partition linht-update"
 
-# linht-update installs the rootfs.tar.zst of this image on a running unit.
-# Extended attributes in it, so files with capabilities are the same after an
-# update as after a flash (the wic image has them, a plain tar has not).
+# linht-update can install the rootfs.tar.zst of this image on a running unit
+# (and the wic image, which is what a package of linht-build has). Extended
+# attributes in the archive, so files with capabilities are the same after
+# an update from it as after a flash (the wic image has them, a plain tar
+# has not).
 IMAGE_CMD_TAR = "tar --xattrs --xattrs-include='*'"
 
 # Gnuradio stuff

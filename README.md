@@ -35,7 +35,7 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
 - **linht-environment**: Environment variables and shell aliases
 - **networkd-usb0-restart**: systemd service that restarts networkd after boot for `usb0`
 - **linht-data-partition**: makes the data partition on the unit (the eMMC behind the 4 GiB root partition) and mounts it on `/home`. Kept when the image is flashed again and by `linht-update`
-- **linht-update**: `linht-update <rootfs.tar.zst>` replaces the running system with the root file system of a newer image build and reboots; `/home` is not touched. The Update page of `linht-web` uploads the archive and starts it
+- **linht-update**: `linht-update <file>` replaces the running system with the one of a newer build and reboots; `/home` is not touched. The file is a package of linht-build (`.tar.gz`), the image from it (`.wic.zst`) or the `rootfs.tar.zst` of an image build. The Update page of `linht-web` uploads it and starts the update
 - **linht-usb-gadget**: the USB network as a configfs NCM gadget with stable MAC addresses (replaces the kernel's g_ether)
 
 ### Hardware control libraries

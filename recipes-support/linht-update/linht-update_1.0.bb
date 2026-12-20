@@ -1,7 +1,8 @@
 SUMMARY = "Updates the system of a running LinHT from a root file system archive"
-DESCRIPTION = "linht-update unpacks the rootfs.tar.zst of an image build on \
-the data partition, makes the root partition the same with rsync, copies the \
-kernel to the boot partition and reboots. /home (linht-data-partition) is \
+DESCRIPTION = "linht-update takes a package of linht-build, the wic image in \
+it or the rootfs.tar.zst of an image build, puts the new system on the data \
+partition, makes the root partition the same with rsync, copies the kernel \
+to the boot partition and reboots. /home (linht-data-partition) is \
 not touched. linht-web starts it from its Update page."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
