@@ -1,9 +1,10 @@
-SUMMARY = "Data partition of the LinHT, mounted on /home"
-DESCRIPTION = "The image ends with a root partition of a fixed size \
-(wic/linht-mcm-imx93.wks.in in meta-linht-hardware). On the unit this adds a \
-partition from there to the end of the eMMC, formats it once and mounts it \
-on /home. A partition that is already there is kept, also after the image \
-was flashed again, and linht-update does not touch it."
+SUMMARY = "Second system partition and data partition of the LinHT"
+DESCRIPTION = "The image ends with a system partition of a fixed size, slot A \
+(wic/linht-mcm-imx93.wks.in in meta-linht-hardware). On the unit this adds \
+slot B of the same size for linht-update, and behind it a partition to the \
+end of the eMMC, formats that once and mounts it on /home. Partitions that \
+are already there are kept, also after the image was flashed again, and \
+linht-update does not touch /home."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 

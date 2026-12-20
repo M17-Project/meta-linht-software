@@ -1,5 +1,5 @@
 [Unit]
-Description=LinHT data partition for /home (made on the first boot)
+Description=LinHT slot B and data partition (made on the first boot)
 DefaultDependencies=no
 # Left by the script when the partition is there. Not there after a flash or
 # an update: the root partition is a new one then

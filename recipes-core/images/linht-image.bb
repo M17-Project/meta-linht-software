@@ -163,9 +163,11 @@ CORE_IMAGE_EXTRA_INSTALL:remove = "networkmanager modemmanager dhcpcd ifupdown n
 
 # The CompuLab default local.conf also adds cl-growfs-rootfs, which grows the
 # root partition to the whole eMMC. The LinHT root partition has a fixed size
-# (linht-mcm-imx93.wks.in in meta-linht-hardware): the rest of the eMMC is the
-# data partition on /home, which linht-data-partition makes on the unit and
-# which a flash and linht-update (started from linht-web) both keep.
+# (linht-mcm-imx93.wks.in in meta-linht-hardware). Behind it, the unit makes
+# a second system partition and the data partition on /home
+# (linht-data-partition). linht-update, started from linht-web, writes a new
+# system into the partition that is not running and switches to it; a flash
+# and an update both keep /home.
 CORE_IMAGE_EXTRA_INSTALL:remove = "cl-growfs-rootfs"
 IMAGE_INSTALL:append = " linht-data-partition linht-update"
 
