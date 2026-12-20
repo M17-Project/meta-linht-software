@@ -118,7 +118,7 @@ do_compile() {
          linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-analog \
          -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
-    # linht-rade: RADE V2 of FreeDV, transmit only, started by linht-menu
+    # linht-rade: RADE V2 of FreeDV, started by linht-menu
     cd ${S}/linht-rade
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-rade.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-rade \
