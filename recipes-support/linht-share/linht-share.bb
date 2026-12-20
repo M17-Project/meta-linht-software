@@ -1,7 +1,7 @@
 DESCRIPTION = "LinHT Share Files - Amateur Radio Handheld Transceiver Resources"
 HOMEPAGE = "https://github.com/M17-Project/LinHT-share"
-LICENSE = "CLOSED"
-LIC_FILES_CHKSUM = ""
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # Use git fetcher to clone the repository
 SRC_URI = "git://github.com/M17-Project/LinHT-share.git;protocol=https;branch=main"
