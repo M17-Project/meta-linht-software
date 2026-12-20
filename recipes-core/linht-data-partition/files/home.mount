@@ -1,0 +1,15 @@
+[Unit]
+Description=LinHT data partition on /home
+Requires=linht-data-partition.service
+After=linht-data-partition.service
+
+[Mount]
+What=/dev/disk/by-partlabel/linht-data
+Where=/home
+Type=ext4
+Options=noatime
+
+# Wanted, not required: if the partition cannot be made or mounted, the unit
+# still boots, with the /home of the root partition
+[Install]
+WantedBy=local-fs.target

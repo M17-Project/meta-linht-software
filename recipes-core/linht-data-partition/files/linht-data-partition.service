@@ -1,0 +1,15 @@
+[Unit]
+Description=LinHT data partition for /home (made on the first boot)
+DefaultDependencies=no
+# Left by the script when the partition is there. Not there after a flash or
+# an update: the root partition is a new one then
+ConditionPathExists=!/var/lib/linht-data-partition/ready
+After=systemd-remount-fs.service
+Before=home.mount local-fs.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/linht-data-partition
+StandardOutput=journal+console

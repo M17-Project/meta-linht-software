@@ -161,6 +161,19 @@ IMAGE_INSTALL:append = " \
 # ModemManager would probe the GNSS UART.
 CORE_IMAGE_EXTRA_INSTALL:remove = "networkmanager modemmanager dhcpcd ifupdown ntp"
 
+# The CompuLab default local.conf also adds cl-growfs-rootfs, which grows the
+# root partition to the whole eMMC. The LinHT root partition has a fixed size
+# (linht-mcm-imx93.wks.in in meta-linht-hardware): the rest of the eMMC is the
+# data partition on /home, which linht-data-partition makes on the unit and
+# which a flash and linht-update (started from linht-web) both keep.
+CORE_IMAGE_EXTRA_INSTALL:remove = "cl-growfs-rootfs"
+IMAGE_INSTALL:append = " linht-data-partition linht-update"
+
+# linht-update installs the rootfs.tar.zst of this image on a running unit.
+# Extended attributes in it, so files with capabilities are the same after an
+# update as after a flash (the wic image has them, a plain tar has not).
+IMAGE_CMD_TAR = "tar --xattrs --xattrs-include='*'"
+
 # Gnuradio stuff
 IMAGE_INSTALL += "\
     gnuradio \

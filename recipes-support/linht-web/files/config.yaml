@@ -20,6 +20,7 @@ plugins:
   - cps
   - clock
   - services
+  - update
 
 # CPS plugin settings
 cps:
@@ -53,3 +54,8 @@ hardware:
 services:
   prefix: "linht-"            # Service name prefix filter
   default_log_lines: "100"    # default number of log lines to show
+
+# Update plugin settings
+update:
+  dir: "/home/.linht-update"          # uploaded archive, log and state of linht-update
+  command: "/usr/sbin/linht-update"   # started with the archive as its argument
