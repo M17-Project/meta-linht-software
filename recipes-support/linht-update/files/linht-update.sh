@@ -1,7 +1,7 @@
 #!/bin/bash
 # linht-update: put a new system on the LinHT while it runs.
 #
-#   linht-update [--no-reboot] linht-revc-<version>-<time>.tar.gz
+#   linht-update [--no-reboot] linht-revc-<version>-<time>.tar.gz (or .tar)
 #   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.wic.zst
 #   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.tar.zst
 #   linht-update --slot
@@ -14,13 +14,24 @@
 # before the switch, the unit starts as it was. Each update goes to the
 # other slot, A to B, B to A. Flashing the image with uuu starts slot A.
 #
-# The archive is a release or nightly package of linht-build (.tar.gz), the
-# image that is in it (.wic.zst, what uuu flashes), or the root file system
-# of an image build as an archive (.rootfs.tar.zst). The new system is put on
-# the data partition (/home) first: the image as a file, whose root partition
-# is mounted read-only, or the archive unpacked. From there it is copied
-# into the slot. linht-web starts this from its Update page, it also works
-# from a shell.
+# The archive is a release or nightly package of linht-build (.tar.gz, or
+# .tar), the image that is in it (.wic.zst, what uuu flashes), or the root
+# file system of an image build as an archive (.rootfs.tar.zst).
+#
+# From an image, the root partition goes into the slot as it is unpacked, in
+# one pass and block by block: the slot is trimmed first, and when it then
+# reads back as zeros only the blocks that are not zero are written (about 2
+# of the 4 GiB). The file system is checked, made as large as the slot, and
+# then gets the files of KEEP. This took 41 s from a .tar.gz on a LinHT
+# (61 s without the trim, and 99 s for unpacking the image onto /home and
+# copying it file by file, as it was done before, 2026-12-22). Both slots then
+# have the file system UUID of the image: the system is mounted by its
+# partition (root= of boot.scr, /dev/root), not by UUID.
+#
+# A root file system archive is unpacked on the data partition (/home) and
+# copied into the newly made file system of the slot.
+#
+# linht-web starts this from its Update page, it also works from a shell.
 #
 # What the new system gets from the running one: the list in KEEP below.
 # /home is the data partition and the same for both slots, the containers of
@@ -96,7 +107,7 @@ for arg in "$@"; do
         *) archive=$arg ;;
     esac
 done
-[ -n "$archive" ] || { echo "usage: linht-update [--no-reboot] <package.tar.gz | image.wic.zst | rootfs.tar.zst>" >&2; exit 2; }
+[ -n "$archive" ] || { echo "usage: linht-update [--no-reboot] <package.tar.gz | package.tar | image.wic.zst | rootfs.tar.zst>" >&2; exit 2; }
 
 mkdir -p "$WORK" || exit 1
 exec 9>"$WORK/lock"
@@ -140,9 +151,9 @@ screen_end() {
     menu_stopped=no
 }
 
-# The new system in $WORK: rootfs is the unpacked archive, or the mount point
-# of the root partition in image.wic. slot is the mount point of the slot
-# that is written.
+# The new system in $WORK: rootfs is the unpacked root file system archive
+# (an image goes straight into the slot, image.wic is what earlier versions
+# left). slot is the mount point of the slot that is written.
 new=$WORK/rootfs
 image=$WORK/image.wic
 slot_dir=$WORK/slot
@@ -159,15 +170,73 @@ work_remove() {
     rm -rf "$new" "$image"
 }
 
-# The image from stdin into $image, its root partition mounted on $new.
-# Sparse: the image is 4 GiB and half of it is empty.
-image_mount() {
-    local start sectors
-    dd of="$image" bs=1M conv=sparse status=none || return 1
-    # partition 2 is the system (linht-mcm-imx93.wks.in)
-    read -r start sectors < <(partx -g -o START,SECTORS --nr 2 "$image") || return 1
-    [ -n "$start" ] && [ -n "$sectors" ] || return 1
-    mount -t ext4 -o ro,noload,loop,offset=$((start * 512)),sizelimit=$((sectors * 512)) "$image" "$new"
+# The image of the archive (a package or the .wic.zst), unpacked to stdout
+image_stream() {
+    case "$archive" in
+        *.tar.gz|*.tgz) tar -xzOf "$archive" --wildcards '*.rootfs.wic.zst' | zstd -dc ;;
+        *.tar)          tar -xOf "$archive" --wildcards '*.rootfs.wic.zst' | zstd -dc ;;
+        *)              zstd -dc "$archive" ;;
+    esac
+}
+
+# The root partition of the image, from the GPT in its first MiB ($1): its
+# start and its size in sectors of 512 bytes. Partition 2 is the system
+# (linht-mcm-imx93.wks.in), its entry is the second one.
+u64() { od -An -t u8 -j "$2" -N 8 "$1" | tr -d ' '; }
+u32() { od -An -t u4 -j "$2" -N 4 "$1" | tr -d ' '; }
+gpt_root() {
+    local f=$1 lba esz e first last
+    [ "$(dd if="$f" bs=1 skip=512 count=8 status=none)" = "EFI PART" ] || return 1
+    lba=$(u64 "$f" $((512 + 72)))
+    esz=$(u32 "$f" $((512 + 84)))
+    e=$((lba * 512 + esz))
+    first=$(u64 "$f" $((e + 32)))
+    last=$(u64 "$f" $((e + 40)))
+    [ -n "$first" ] && [ -n "$last" ] && [ "$last" -gt "$first" ] || return 1
+    echo "$first $((last - first + 1))"
+}
+
+# Does the slot read back as zeros (after the trim)? 1 MiB at 8 places
+reads_zero() {
+    local size=$1 i n
+    for i in 0 1 2 3 4 5 6 7; do
+        n=$(dd if="$target" bs=1M skip=$((size / 1048576 * i / 8)) count=1 iflag=direct status=none \
+            | tr -d '\000' | wc -c)
+        [ "$n" = 0 ] || return 1
+    done
+}
+
+# The root partition of the image into the slot, then checked and made as
+# large as the slot
+image_to_slot() {
+    local start sectors bytes size sparse=
+    image_stream 2>/dev/null | head -c 1048576 > "$WORK/gpt.bin"
+    read -r start sectors < <(gpt_root "$WORK/gpt.bin") \
+        || die "the image has no partition table (not a LinHT image, or a damaged upload)"
+    rm -f "$WORK/gpt.bin"
+    bytes=$((sectors * 512))
+    if [ -b "$target" ]; then
+        size=$(blockdev --getsize64 "$target")
+        if blkdiscard -f "$target" 2>/dev/null && reads_zero "$size"; then
+            sparse=conv=sparse
+        fi
+    else
+        size=$(stat -c %s "$target")
+        truncate -s 0 "$target" && truncate -s "$size" "$target" && sparse=conv=sparse
+    fi
+    [ "$bytes" -le "$size" ] || die "the system of the image ($bytes bytes) is larger than slot $TARGET_SLOT ($size bytes)"
+    echo "Root:      $((bytes / 1048576)) MiB at sector $start, into $((size / 1048576)) MiB${sparse:+, only what is not zero}"
+    # buffered, and one sync at the end: the kernel sorts the writes (direct
+    # writes took 40 s instead of 28)
+    image_stream | dd iflag=skip_bytes,count_bytes,fullblock skip=$((start * 512)) count="$bytes" \
+        bs=4M of="$target" $sparse status=none \
+        || die "the image could not be written into slot $TARGET_SLOT (damaged upload?): slot $SLOT still starts"
+    sync
+    e2fsck -fy "$target" >/dev/null 2>&1
+    [ $? -le 1 ] || die "the file system in slot $TARGET_SLOT has errors after writing: slot $SLOT still starts"
+    if [ "$bytes" -lt "$size" ]; then
+        resize2fs "$target" >/dev/null 2>&1 || die "the file system in slot $TARGET_SLOT could not be made as large as the slot"
+    fi
 }
 
 boot_dir=
@@ -210,46 +279,49 @@ echo "Archive:   $archive ($(du -h "$archive" | cut -f1))"
 echo "Running:   slot $SLOT, $(version_of "${ROOT%/}/etc/os-release")"
 echo "Writing:   slot $TARGET_SLOT ($target)"
 
-step "Unpacking"
-screen_start
-screen 1 "Unpacking"
-work_remove
-mkdir "$new" || die "cannot create $new"
 case "$archive" in
-    *.tar.gz|*.tgz)
-        # a package of linht-build: the image is one of its files, unpacked as
-        # it is read, without a copy of the compressed image on /home
-        tar -xzOf "$archive" --wildcards '*.rootfs.wic.zst' | zstd -dc | image_mount \
-            || die "no image (.rootfs.wic.zst) could be unpacked from the package (not a LinHT package, damaged upload, or /home is full)"
-        ;;
-    *.wic.zst)
-        zstd -dc "$archive" | image_mount \
-            || die "the image could not be unpacked (damaged upload, or /home is full)"
-        ;;
-    *)
-        tar --zstd -xpf "$archive" -C "$new" --numeric-owner --xattrs --xattrs-include='*' \
-            || die "the archive could not be unpacked (damaged upload, or /home is full)"
-        ;;
+    *.tar.gz|*.tgz|*.tar|*.wic.zst) from_image=yes ;;
+    *) from_image=no ;;
 esac
-for f in etc/os-release bin/sh boot/Image; do
-    [ -e "$new/$f" ] || [ -L "$new/$f" ] || die "this is not a LinHT root file system: no /$f in the archive"
-done
-ls "$new"/boot/*.dtb >/dev/null 2>&1 || die "this is not a LinHT root file system: no device tree in /boot"
-# without it U-Boot starts the kernel of the boot partition with slot A
-[ -e "$new/boot/boot.scr" ] || die "this system is from before the two slots (no /boot/boot.scr): it can only be flashed with uuu"
-echo "Update:    $(version_of "$new/etc/os-release")"
-
-step "Writing slot $TARGET_SLOT"
-screen 2 "Writing system $TARGET_SLOT"
+screen_start
+work_remove
 # -X: extended attributes, the file capabilities are in them
 xattrs=
 rsync --version | grep -q '[^o] xattrs' && xattrs=-X
-# The label is the one wic gives slot A
-mkfs.ext4 -q -F -L root "$target" || die "slot $TARGET_SLOT could not be formatted"
-mkdir -p "$slot_dir"
-mount -t ext4 "$target" "$slot_dir" || die "slot $TARGET_SLOT could not be mounted"
-rsync -aH $xattrs --numeric-ids --exclude=/lost+found "$new/" "$slot_dir/" \
-    || die "the system could not be copied into slot $TARGET_SLOT"
+if [ "$from_image" = yes ]; then
+    # the image straight into the slot, nothing on /home
+    step "Writing slot $TARGET_SLOT"
+    screen 1 "Writing system $TARGET_SLOT"
+    image_to_slot
+    mkdir -p "$slot_dir"
+    mount -t ext4 "$target" "$slot_dir" || die "slot $TARGET_SLOT could not be mounted"
+    sys=$slot_dir
+else
+    step "Unpacking"
+    screen 1 "Unpacking"
+    mkdir "$new" || die "cannot create $new"
+    tar --zstd -xpf "$archive" -C "$new" --numeric-owner --xattrs --xattrs-include='*' \
+        || die "the archive could not be unpacked (damaged upload, or /home is full)"
+    sys=$new
+fi
+for f in etc/os-release bin/sh boot/Image; do
+    [ -e "$sys/$f" ] || [ -L "$sys/$f" ] || die "this is not a LinHT root file system: no /$f in the archive"
+done
+ls "$sys"/boot/*.dtb >/dev/null 2>&1 || die "this is not a LinHT root file system: no device tree in /boot"
+# without it U-Boot starts the kernel of the boot partition with slot A
+[ -e "$sys/boot/boot.scr" ] || die "this system is from before the two slots (no /boot/boot.scr): it can only be flashed with uuu"
+echo "Update:    $(version_of "$sys/etc/os-release")"
+
+if [ "$from_image" = no ]; then
+    step "Writing slot $TARGET_SLOT"
+    screen 2 "Writing system $TARGET_SLOT"
+    # The label is the one wic gives slot A
+    mkfs.ext4 -q -F -L root "$target" || die "slot $TARGET_SLOT could not be formatted"
+    mkdir -p "$slot_dir"
+    mount -t ext4 "$target" "$slot_dir" || die "slot $TARGET_SLOT could not be mounted"
+    rsync -aH $xattrs --numeric-ids --exclude=/lost+found "$new/" "$slot_dir/" \
+        || die "the system could not be copied into slot $TARGET_SLOT"
+fi
 
 # From the running system
 keep=()
@@ -265,7 +337,6 @@ if [ ${#keep[@]} -gt 0 ]; then
 fi
 [ -e "$slot_dir/boot/Image" ] || [ -L "$slot_dir/boot/Image" ] || die "slot $TARGET_SLOT has no kernel after the copy"
 sync
-umount "$slot_dir" || die "slot $TARGET_SLOT could not be unmounted"
 
 step "Switching to slot $TARGET_SLOT"
 screen 3 "Switching to system $TARGET_SLOT"
@@ -297,12 +368,13 @@ if [ "$boot_type" = vfat ]; then
     # No symbolic links on FAT: the files they point to are copied, as wic
     # does. In place and with the old files deleted first: the partition has
     # no room for an old and a new kernel.
-    rsync -rtL --checksum --inplace --delete-before --modify-window=2 --exclude="/$SLOT_FILE" "$new/boot/" "$boot_dir/"
+    rsync -rtL --checksum --inplace --delete-before --modify-window=2 --exclude="/$SLOT_FILE" "$sys/boot/" "$boot_dir/"
 else
-    rsync -a --checksum --delete --exclude="/$SLOT_FILE" "$new/boot/" "$boot_dir/"
+    rsync -a --checksum --delete --exclude="/$SLOT_FILE" "$sys/boot/" "$boot_dir/"
 fi
 rc=$?
 sync
+umount "$slot_dir" || die "slot $TARGET_SLOT could not be unmounted"
 [ $rc = 0 ] || die "the boot partition could not be updated (rsync code $rc): slot $SLOT still starts, run the update again"
 # the switch: from here the next start is the new system
 if [ "$target_slot" = b ]; then

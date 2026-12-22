@@ -18,4 +18,4 @@ do_install() {
 }
 
 FILES:${PN} = "${sbindir}/linht-update"
-RDEPENDS:${PN} = "bash coreutils util-linux rsync tar zstd e2fsprogs-mke2fs linht-data-partition"
+RDEPENDS:${PN} = "bash coreutils util-linux util-linux-blkdiscard rsync tar zstd e2fsprogs-mke2fs e2fsprogs-e2fsck e2fsprogs-resize2fs linht-data-partition"
