@@ -1,0 +1,10 @@
+[Unit]
+Description=LinHT: the system is up, the trial of an update is over (linht-update --boot-ok)
+After=multi-user.target linht-menu.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/linht-update --boot-ok
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,7 @@
 #   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.wic.zst
 #   linht-update [--no-reboot] linht-image-mcm-imx93.rootfs.tar.zst
 #   linht-update --slot
+#   linht-update --boot-ok | --boot-watch
 #
 # The eMMC has two system partitions, slot A and slot B (linht-data-partition
 # makes B on the first boot). One of them runs. This writes the new system
@@ -39,8 +40,15 @@
 # is as in the image, also /etc. linht-first-boot runs on the first start of
 # the new system, as after a flash.
 #
-# There is no automatic way back. The system that was running stays in its
-# slot until the next update writes over it.
+# The new system is on trial (linht_try and linht_tries in U-Boot's
+# environment, boot.scr of linht-boot-script counts its starts). When it does
+# not come up three times, U-Boot starts the slot that ran before, and that
+# one is kept: linht-boot-ok.service (--boot-ok) makes it the slot to start
+# again, and the update status says so. --boot-ok, when the system is up:
+# the trial is over. --boot-watch: a system on trial that is not up after 5
+# minutes is restarted, so that it counts as a start that did not work. The
+# system that was running stays in its slot until the next update writes
+# over it.
 #
 # While this runs, linht-menu is stopped (the transmitter with it) and the
 # display shows the step.
@@ -49,6 +57,8 @@
 # $WORK/status (running, done or failed, then a text): linht-web shows both.
 #
 # --slot prints the slot of the running system, a or b.
+#
+# The way back was tried on a LinHT (2026-12-22): see linht-boot-script.
 set -u
 set -o pipefail
 
@@ -92,6 +102,85 @@ slots() {
     esac
 }
 
+# The boot partition: mounted (where it already is, or on its own place) in
+# boot_dir. umount_boot says that it has to be unmounted again.
+boot_mount() {
+    if [ -z "$BOOT" ]; then
+        BOOT=${part_prefix}1
+    fi
+    if [ -d "$BOOT" ]; then
+        boot_dir=$BOOT
+        boot_type=$(findmnt -no FSTYPE -T "$boot_dir")
+        return 0
+    fi
+    [ -b "$BOOT" ] || return 1
+    boot_type=$(blkid -p -o value -s TYPE "$BOOT")
+    [ "$(blkid -p -o value -s LABEL "$BOOT")" = boot ] || return 1
+    boot_dir=$(findmnt -nro TARGET -S "$BOOT" | head -n1)
+    if [ -z "$boot_dir" ]; then
+        boot_dir=/run/linht-update-boot
+        mkdir -p "$boot_dir"
+        mount "$BOOT" "$boot_dir" || return 1
+        umount_boot=yes
+    fi
+}
+
+env_get() { fw_printenv -n "$1" 2>/dev/null; }
+cmdline_has() { grep -qw "$1" /proc/cmdline; }
+
+# --boot-ok: the system is up. On trial: the trial is over. Started by U-Boot
+# after a slot on trial did not come up (linht.fallback=1): this slot is the
+# one to start from now on.
+boot_ok() {
+    local status_file=$WORK/status try
+    slots || return 1
+    SLOT=$(echo "$slot" | tr ab AB)
+    if cmdline_has linht.fallback=1; then
+        boot_dir=; umount_boot=no
+        boot_mount || { echo "linht-update: no boot partition" >&2; return 1; }
+        if [ "$slot" = b ]; then
+            : > "$boot_dir/$SLOT_FILE"
+        else
+            rm -f "$boot_dir/$SLOT_FILE"
+        fi
+        sync
+        [ "$umount_boot" = yes ] && umount "$boot_dir"
+        fw_setenv linht_bad ""
+        mkdir -p "$WORK"
+        echo "failed the new system did not start, slot $SLOT runs as before" > "$status_file"
+        echo "linht-update: the new system did not start three times, back on slot $SLOT"
+        return 0
+    fi
+    try=$(env_get linht_try)
+    if [ -n "$try" ] && [ "$try" = "$slot" ]; then
+        # up is when the menu runs
+        local i
+        for i in $(seq 60); do
+            systemctl is-active --quiet linht-menu.service && break
+            sleep 1
+        done
+        systemctl is-active --quiet linht-menu.service \
+            || { echo "linht-update: slot $SLOT on trial, the menu does not run" >&2; return 1; }
+        fw_setenv linht_try "" && fw_setenv linht_tries ""
+        echo "linht-update: slot $SLOT started, the update is done"
+    fi
+    return 0
+}
+
+# --boot-watch: on trial, not up after 5 minutes: a restart, which U-Boot
+# counts
+boot_watch() {
+    local try
+    slots || return 1
+    try=$(env_get linht_try)
+    [ -n "$try" ] && [ "$try" = "$slot" ] || return 0
+    sleep 300
+    try=$(env_get linht_try)
+    [ -n "$try" ] && [ "$try" = "$slot" ] || return 0
+    echo "linht-update: slot $slot on trial is not up after 5 minutes, restarting"
+    systemctl reboot || reboot -f
+}
+
 reboot=yes
 archive=
 for arg in "$@"; do
@@ -102,6 +191,8 @@ for arg in "$@"; do
             echo "$slot"
             exit 0
             ;;
+        --boot-ok) boot_ok; exit $? ;;
+        --boot-watch) boot_watch; exit $? ;;
         -h|--help) sed -n '2,/^set -u/{/^set -u/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
         -*) echo "linht-update: unknown option $arg" >&2; exit 2 ;;
         *) archive=$arg ;;
@@ -228,9 +319,14 @@ image_to_slot() {
     echo "Root:      $((bytes / 1048576)) MiB at sector $start, into $((size / 1048576)) MiB${sparse:+, only what is not zero}"
     # buffered, and one sync at the end: the kernel sorts the writes (direct
     # writes took 40 s instead of 28)
-    image_stream | dd iflag=skip_bytes,count_bytes,fullblock skip=$((start * 512)) count="$bytes" \
-        bs=4M of="$target" $sparse status=none \
-        || die "the image could not be written into slot $TARGET_SLOT (damaged upload?): slot $SLOT still starts"
+    # what is behind the root partition (the backup GPT) is read to the end:
+    # with dd gone, zstd got SIGPIPE on its last few KiB now and then, and the
+    # update failed
+    image_stream | {
+        dd iflag=skip_bytes,count_bytes,fullblock skip=$((start * 512)) count="$bytes" \
+            bs=4M of="$target" $sparse status=none || exit 1
+        cat > /dev/null
+    } || die "the image could not be written into slot $TARGET_SLOT (damaged upload?): slot $SLOT still starts"
     sync
     e2fsck -fy "$target" >/dev/null 2>&1
     [ $? -le 1 ] || die "the file system in slot $TARGET_SLOT has errors after writing: slot $SLOT still starts"
@@ -343,24 +439,7 @@ screen 3 "Switching to system $TARGET_SLOT"
 # The boot partition has the content of /boot, as wic makes it for the image
 # (linht-mcm-imx93.wks.in): boot.scr, and a kernel that is only started when
 # no slot can be. Then the file that chooses the slot.
-if [ -z "$BOOT" ]; then
-    BOOT=${part_prefix}1
-fi
-if [ -d "$BOOT" ]; then
-    boot_dir=$BOOT
-    boot_type=$(findmnt -no FSTYPE -T "$boot_dir")
-else
-    [ -b "$BOOT" ] || die "no boot partition $BOOT"
-    boot_type=$(blkid -p -o value -s TYPE "$BOOT")
-    [ "$(blkid -p -o value -s LABEL "$BOOT")" = boot ] || die "$BOOT is not the boot partition (label is not boot)"
-    boot_dir=$(findmnt -nro TARGET -S "$BOOT" | head -n1)
-    if [ -z "$boot_dir" ]; then
-        boot_dir=/run/linht-update-boot
-        mkdir -p "$boot_dir"
-        mount "$BOOT" "$boot_dir" || die "cannot mount $BOOT"
-        umount_boot=yes
-    fi
-fi
+boot_mount || die "no boot partition (${BOOT:-${part_prefix}1}: not there, not labelled boot, or it cannot be mounted)"
 # --checksum: an image build gives every file the same time stamp
 # (reproducible builds), so a changed file of the same size looks unchanged
 # to rsync unless it compares the content. Only changed files are written.
@@ -376,6 +455,12 @@ rc=$?
 sync
 umount "$slot_dir" || die "slot $TARGET_SLOT could not be unmounted"
 [ $rc = 0 ] || die "the boot partition could not be updated (rsync code $rc): slot $SLOT still starts, run the update again"
+# the trial: U-Boot counts the starts of the new system (boot.scr) and goes
+# back to this slot after three that did not come up
+if [ -z "$TEST_TARGET" ]; then
+    fw_setenv linht_try "$target_slot" && fw_setenv linht_tries 0 && fw_setenv linht_bad "" \
+        || echo "warning: the trial could not be set in U-Boot's environment, no way back if it does not start"
+fi
 # the switch: from here the next start is the new system
 if [ "$target_slot" = b ]; then
     : > "$boot_dir/$SLOT_FILE" || die "the slot could not be switched: slot $SLOT still starts"

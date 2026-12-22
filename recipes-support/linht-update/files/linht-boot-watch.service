@@ -1,0 +1,13 @@
+[Unit]
+Description=LinHT: a new system on trial that is not up after 5 minutes is restarted (linht-update --boot-watch)
+# early and in parallel with the rest: it must run when the start hangs
+DefaultDependencies=no
+After=local-fs.target
+Conflicts=shutdown.target
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/linht-update --boot-watch
+
+[Install]
+WantedBy=sysinit.target
