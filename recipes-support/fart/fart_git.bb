@@ -152,7 +152,10 @@ do_install:append() {
 SYSTEMD_SERVICE:${PN} = "linht-fart.service linht-fart-ui.service"
 SYSTEMD_AUTO_ENABLE = "disable"
 
-FILES:${PN} += "${datadir}/linht-fart ${datadir}/field-ui /opt/fart ${sysconfdir}/fart"
+# FART's units are not in SYSTEMD_SERVICE (not enabled), so not in FILES by
+# systemd.bbclass either
+FILES:${PN} += "${datadir}/linht-fart ${datadir}/field-ui /opt/fart ${sysconfdir}/fart \
+                ${systemd_system_unitdir}"
 
 # fart-link and the field test: Python, NAT and the firewall
 RDEPENDS:${PN} += "python3 iptables"

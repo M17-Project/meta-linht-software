@@ -134,11 +134,11 @@ do_compile() {
          linht-volume-ctrl.c -o linht-volume-ctrl -lasound -lm
 
     # linht-cari: the radio as a CARI 2.1 slave (REMOTE in linht-menu), with
-    # the TX correction (DC, DPD) of linht-tetra
+    # the TX correction (DC, DPD) of linht-tetra and FLAC baseband
     cd ${S}/linht-cari
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-cari.c ../linht-tetra/mod.c -o linht-cari \
-         -lzmq -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
+         -lzmq -lFLAC -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
     # linht-cal: the measurements of Setup > Calibration (CAL 1-5); its
     # caltab.h gives the tables to the radio programs above, CAL 4 (DPD)
