@@ -21,8 +21,8 @@ S = "${WORKDIR}/git"
 inherit systemd
 
 # libtetra and openacelp are static libraries: needed for the build only
-DEPENDS = "libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
-RDEPENDS:${PN} = "bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
+DEPENDS = "flac libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
+RDEPENDS:${PN} = "libflac bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
 
 # The postinst of this package enables and restarts every service of this
 # list, also on each package update. So linht-first-boot.service is not in it:
