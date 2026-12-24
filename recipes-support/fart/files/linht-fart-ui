@@ -1,11 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# fart-field-ui with the folders of linht-fart.service. Not there: the link
-# mode, the field and PA tests and the roles (fart-link, fart-mode, ...).
-RUN=/run/linht-fart
+# fart-field-ui with the folders of linht-fart.service. The link mode, the
+# roles, the field and PA tests are FART's own (/opt/fart/bin, the fart-*
+# units, recipe fart): their configuration, missing after a first install,
+# comes from the templates of the package.
+RUN=/run/fart
 VAR=/var/lib/linht-fart
 SHARE=/usr/share/linht-fart
 UNIT=linht-fart.service
+
+for f in link.conf pa-test.conf role-client.ini role-hotspot.ini; do
+    [ -e $VAR/$f ] || cp $SHARE/$f $VAR/$f
+done
+# the field test's configuration with the sound card of the tones
+[ -e $VAR/field-test.conf ] || cat $SHARE/field-test.conf $SHARE/sound.conf > $VAR/field-test.conf
+# the route to the link network in the laptop's lease (FART's installer
+# writes it once, a system update does not keep it)
+ls /etc/systemd/network/*.network.d/60-fart-usb.conf >/dev/null 2>&1 ||
+    /usr/bin/python3 -I /opt/fart/bin/fart-link usb-setup >/dev/null 2>&1 || true
 
 exec /usr/bin/fart-field-ui \
     --socket $RUN/fartd.ctl \
@@ -15,7 +27,7 @@ exec /usr/bin/fart-field-ui \
     --ui-conf $VAR/ui.conf \
     --link-conf $VAR/link.conf \
     --fallback $VAR/ui-events.jsonl \
-    --ft-conf $SHARE/sound.conf \
+    --ft-conf $VAR/field-test.conf \
     --version-file $SHARE/VERSION \
     --keygen-cmd /usr/bin/fart-keygen \
     --restart-cmd "systemctl reset-failed $UNIT 2>/dev/null; systemctl restart --no-block $UNIT" \

@@ -5,6 +5,15 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # The station daemon, fartctl, the RF helper of the LinHT and the field UI,
 # FART's own screen. linht-menu hands the display over to it.
+#
+# The tools the field UI starts come unchanged from FART: the link mode
+# (fart-link), the roles (fart-mode role-apply), the field test, the PA test,
+# the field logger and fart-web, with their units. They expect the layout of
+# FART's installer, which links give them: /opt/fart/bin (the programs of
+# /usr/bin and the scripts), /etc/fart (-> /var/lib/linht-fart, kept across
+# updates), /run/fart (the runtime folder of linht-fart.service) and
+# fartd.service (an alias of linht-fart.service). None of the units is
+# enabled: the UI starts what it needs.
 
 # A fixed commit of master: the configuration below is made from the one in
 # FART. v2026.12.13 plus the profiles 14 and 15 and the decoder thread.
@@ -73,8 +82,9 @@ do_configure:prepend() {
 }
 
 do_install:append() {
-    # bench tools, not needed here
-    for f in fart-fe fart-pa-test fart-pa-safe fart-alsa-tat; do
+    # bench tools, not needed here (the PA test of the UI needs fart-pa-test
+    # and fart-pa-safe)
+    for f in fart-fe fart-alsa-tat; do
         rm -f ${D}${bindir}/$f
     done
     test -x ${D}${bindir}/fart-linht-ctl || bbfatal "fart-linht-ctl was not built (libsx1255, liblinht-ctrl)"
@@ -94,7 +104,6 @@ do_install:append() {
         -e 's|/var/lib/fart-field|/var/lib/linht-fart|g' \
         -e 's|/var/lib/fart|/var/lib/linht-fart|g' \
         -e 's|/etc/fart|/var/lib/linht-fart|g' \
-        -e 's|/run/fart|/run/linht-fart|g' \
         -e 's|^include = -/var/lib/linht-fart/radio.ini|include = -/var/lib/linht-fart/linht.ini\n&|' \
         -e '/^[[:space:]]*#/d' -e 's|[[:space:]][[:space:]]*#.*||' -e '/^[[:space:]]*$/d' \
         ${S}/platform/linht/configs/fartd.ini > ${D}${datadir}/linht-fart/fartd.ini
@@ -106,10 +115,44 @@ do_install:append() {
     install -m 0644 ${WORKDIR}/sound.conf ${D}${datadir}/linht-fart/
     install -D -m 0644 ${WORKDIR}/linht-fart.service ${D}${systemd_system_unitdir}/linht-fart.service
     install -m 0644 ${WORKDIR}/linht-fart-ui.service ${D}${systemd_system_unitdir}/
+
+    # FART's own tools and units in the layout of its installer
+    install -d ${D}/opt/fart/bin ${D}/opt/fart/share/field-test ${D}/opt/fart/share/web
+    for f in fartd fartctl fart-keygen fart-iq-decode fart-uplink fart-linht-ctl fart-field-ui \
+             fart-pa-test fart-pa-safe; do
+        test -x ${D}${bindir}/$f || bbfatal "$f was not built"
+        ln -s ${bindir}/$f ${D}/opt/fart/bin/$f
+    done
+    install -m 0755 ${S}/platform/linht/link/fart-link.py ${D}/opt/fart/bin/fart-link
+    install -m 0755 ${S}/platform/linht/scripts/fart-mode ${D}/opt/fart/bin/fart-mode
+    install -m 0755 ${S}/platform/linht/field-test/field-test.py ${D}/opt/fart/bin/fart-field-test
+    for f in ${S}/platform/linht/field-log/*.py; do
+        install -m 0755 $f ${D}/opt/fart/bin/
+    done
+    install -m 0755 ${S}/tools/web/fart-web.py ${D}/opt/fart/bin/fart-web
+    cp -r --no-preserve=ownership ${S}/tools/web/static/. ${D}/opt/fart/share/web/
+    install -m 0644 ${S}/docs/style/fonts/linht/LinHTField6x12.ttf \
+        ${S}/docs/style/fonts/linht/font6x12-OFL.txt ${D}/opt/fart/share/web/
+    echo "${SRCREV_fart}" > ${D}/opt/fart/share/field-test/gitrev
+    ln -s ${datadir}/linht-fart/VERSION ${D}/opt/fart/VERSION
+    install -d ${D}${sysconfdir}
+    ln -s ${localstatedir}/lib/linht-fart ${D}${sysconfdir}/fart
+    # the templates: linht-fart-ui copies a missing one to /var/lib/linht-fart
+    for f in link.conf field-test.conf pa-test.conf role-client.ini role-hotspot.ini; do
+        install -m 0644 ${S}/platform/linht/configs/$f ${D}${datadir}/linht-fart/
+    done
+    for u in fart-link-net.service fart-link-quiet.service fart-link.target \
+             fart-field-test@.service fart-pa-test@.service fart-field-log.service fart-web.service; do
+        install -m 0644 ${S}/platform/linht/systemd/$u ${D}${systemd_system_unitdir}/
+    done
+    ln -s linht-fart.service ${D}${systemd_system_unitdir}/fartd.service
 }
 
 # linht-menu starts it
 SYSTEMD_SERVICE:${PN} = "linht-fart.service linht-fart-ui.service"
 SYSTEMD_AUTO_ENABLE = "disable"
 
-FILES:${PN} += "${datadir}/linht-fart ${datadir}/field-ui"
+FILES:${PN} += "${datadir}/linht-fart ${datadir}/field-ui /opt/fart ${sysconfdir}/fart"
+
+# fart-link and the field test: Python, NAT and the firewall
+RDEPENDS:${PN} += "python3 iptables"

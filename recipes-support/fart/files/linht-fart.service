@@ -6,7 +6,7 @@
 [Unit]
 Description=FART station daemon of the LinHT
 # the SX1255 has one user
-Conflicts=linht-zmq-proxy.service fartd.service
+Conflicts=linht-zmq-proxy.service
 After=linht-zmq-proxy.service linht-chargerd.service linht-menu.service linht-fart-ui.service
 # at boot the menu is there about 4 s before the SX1255 sound card
 Wants=dev-snd-by\x2dpath-platform\x2dsound\x400.device
@@ -19,10 +19,10 @@ Type=simple
 ExecStart=/usr/bin/fartd -c /var/lib/linht-fart/fartd.ini
 # the RF helper holds the lines of the PA and the RF switch until it ends
 ExecStopPost=-/usr/bin/linht-tx-off
-RuntimeDirectory=linht-fart
+RuntimeDirectory=fart
 StateDirectory=linht-fart
 StateDirectoryMode=0700
-WorkingDirectory=/run/linht-fart
+WorkingDirectory=/run/fart
 # SIGTERM to fartd only: it says goodbye on the air, then stops its helper
 KillMode=mixed
 TimeoutStopSec=10

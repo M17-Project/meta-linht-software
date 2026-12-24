@@ -81,6 +81,9 @@ KEEP=(
     usr/share/linht/settings.yaml # Setup, and the calibration (rf:)
     var/lib/linht                 # DPD calibration, M17 key, messages, ringtones, pictures
     var/lib/linht-fart            # FART: its configuration and the station key
+    var/lib/fart-field            # FART's field logger: the logs
+    var/lib/fart-ftest            # FART's field test: the results
+    var/lib/fart-patest           # FART's PA test: the results
     var/lib/linht-chargerd        # the learned capacity of the battery
 )
 
