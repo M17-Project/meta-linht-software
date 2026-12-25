@@ -3,7 +3,7 @@ HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
 # Our programs are GPL-3.0-or-later. Compiled in or built beside them: Doom
 # (GPL-2.0-or-later), Codec2-mod (LGPL-2.1-only), opus (BSD-3-Clause),
 # micro-ecc (BSD-2-Clause), CoreMark (Apache-2.0), GTCRN and m17sig.c (MIT),
-# the menu font (OFL-1.1) and sha-2 (Unlicense).
+# the menu font (OFL-1.1), sha-2 and tinier-aes (Unlicense).
 LICENSE = "GPL-3.0-or-later & GPL-2.0-or-later & LGPL-2.1-only & BSD-3-Clause & BSD-2-Clause & Apache-2.0 & MIT & OFL-1.1 & Unlicense"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://doom/doomgeneric/LICENSE;md5=b234ee4d69f5fce4486a80fdaf4a4263 \
@@ -11,6 +11,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://linht-m17/codec2-mod-neural/LICENSE;md5=1803fa9c2c3ce8cb06b4861d75310742 \
                     file://linht-m17/micro-ecc/LICENSE.txt;md5=5660ea7c0fedb3e43cd1bc79497cb8a7 \
                     file://linht-m17/sha-2/LICENSE.md;md5=7c2adbe2f5676dde19f7d5fb000756c9 \
+                    file://linht-m17/tinier-aes/LICENSE;md5=d88e9e08385d2a17052dac348bde4bc1 \
                     file://coremark/LICENSE.md;md5=0a18b17ae63deaa8a595035f668aebe1"
 
 SRC_URI = "gitsm://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
@@ -91,15 +92,16 @@ do_compile() {
 
     # linht-m17: M17 voice and SMS, started by linht-menu in place of the flowgraph,
     # with Codec2-mod, Codec2-mod-neural (FARGAN, the neural voice, 3.3 MB), and
-    # for stream signatures micro-ecc and sha-2 (submodules) and m17sig.c
-    # compiled in
+    # for stream signatures micro-ecc and sha-2 (submodules) and m17sig.c,
+    # for encryption m17crypt.c and tinier-aes (submodule, AES) compiled in
     cd ${S}/linht-m17
     NN=codec2-mod-neural
     DNN=$NN/third_party/opus/dnn
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc -Imicro-ecc -Isha-2 \
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -Icodec2-mod/inc -Imicro-ecc -Isha-2 -Itinier-aes \
          -DSUPPRESS_PERF_WARNINGS -I$NN/include -I$NN/src -I$NN/model -I$NN/third_party/opus -I$DNN \
          -I$NN/third_party/opus/celt -I$NN/third_party/opus/include -Icodec2-mod/src \
-         linht-m17.c rx.c tx.c dsp.c sign.c m17sig.c sha-2/sha-256.c micro-ecc/uECC.c \
+         linht-m17.c rx.c tx.c dsp.c sign.c m17sig.c m17crypt.c sha-2/sha-256.c micro-ecc/uECC.c \
+         tinier-aes/aes.c \
          codec2-mod/src/*.c $NN/src/c2fargan.c $NN/src/c2f_features.c $NN/model/fargan_data.c \
          $DNN/fargan.c $DNN/nnet.c $DNN/nnet_default.c $DNN/parse_lpcnet_weights.c ../nr/nr.c ../nr/gtcrn.c -o linht-m17 \
          -lm17 -lzmq -lasound -lsystemd -lsx1255 -llinht-ctrl -lpthread -lm
