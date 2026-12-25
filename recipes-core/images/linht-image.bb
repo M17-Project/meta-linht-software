@@ -135,6 +135,8 @@ IMAGE_INSTALL += "\
     linht-share \
     linht-environment \
     evtest \
+    tcpdump \
+    iproute2-ss \
     ffmpeg \
     ffmpeg-dev \
     flac \
