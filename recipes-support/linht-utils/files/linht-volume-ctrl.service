@@ -1,5 +1,8 @@
 [Unit]
 Description=LinHT Volume Control Service
+# after the mixer of the last shutdown is restored, else that one stays
+# (linht-volume-ctrl also writes the knob's level again for 30 s)
+After=alsa-restore.service sound.target
 
 [Service]
 Type=simple
