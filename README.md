@@ -12,7 +12,7 @@ This layer provides software components and applications for the LinHT project a
 - [meta-linht-sdr](https://github.com/M17-Project/meta-linht-sdr) (GNU Radio and SDR components)
 - [meta-linht-hardware](https://github.com/M17-Project/meta-linht-hardware) (`mcm-imx93` machine, kernel and device tree)
 - meta-openembedded: meta-oe, meta-python, meta-networking, meta-filesystems
-- meta-virtualization (container support used by `linht-web`)
+- meta-virtualization (container support)
 
 The full build procedure, including the CompuLab/NXP BSP setup and the Docker build container, is described on the M17 wiki: [LinHT Image Build](https://wiki.m17foundation.org/index.php?title=LinHT_Image_Build).
 
@@ -27,7 +27,7 @@ The full build procedure, including the CompuLab/NXP BSP setup and the Docker bu
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`chargerd/`)
 - **linht-gnssd**: Daemon for the LG77L GNSS receiver on `/dev/ttyLP2`: position, time and satellites on the system D-Bus (`org.m17project.linht.Gnss1`), NMEA pass-through in `/run/linht-gnssd/`, system clock and RTC from GNSS. Enabled at boot. Configuration in `/etc/linht/gnssd.conf`
   - Source: [M17-Project/LinHT-utils](https://github.com/M17-Project/LinHT-utils) (`gnssd/`)
-- **linht-web**: Lightweight web-based management interface (terminal, file manager, container management)
+- **linht-web**: Web interface for computers and phones (transceiver, settings, services, terminal, files, system update)
   - Source: [M17-Project/linht-web](https://github.com/M17-Project/linht-web)
   - License: AGPL-3.0
 - **linht-share**: Shared resource files for the LinHT
@@ -150,7 +150,7 @@ meta-linht-software/
 │   ├── linht-gnssd/                        # LG77L GNSS daemon
 │   ├── linht-share/                        # LinHT shared resources
 │   ├── linht-utils/                        # LinHT utilities and SoapySDR driver
-│   ├── linht-web/                          # LinHT web manager
+│   ├── linht-web/                          # LinHT web interface
 │   ├── m17-packet/                         # M17 packet mode tools
 │   ├── openacelp/                          # TETRA compatible ACELP speech codec
 │   ├── overrides/                          # System file overrides
@@ -211,7 +211,7 @@ The [linht-image.bb](recipes-core/images/linht-image.bb) provides a complete sys
 - ZeroMQ for inter-process communication
 
 ### Containers
-- **packagegroup-container**: Container runtime used by linht-web
+- **packagegroup-container**: Container runtime
 
 Most libraries are also installed with their `-dev` packages so applications can be built directly on the device.
 

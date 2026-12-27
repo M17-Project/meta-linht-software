@@ -1,9 +1,8 @@
 [Unit]
-Description=LinHT Web Manager
-Documentation=https://github.com/OE3ANC/linht-web
-After=network-online.target docker.service
+Description=LinHT web interface
+Documentation=https://github.com/M17-Project/linht-web
+After=network-online.target
 Wants=network-online.target
-Requires=docker.service
 
 [Service]
 Type=simple
