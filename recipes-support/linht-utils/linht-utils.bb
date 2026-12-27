@@ -2,7 +2,7 @@ SUMMARY = "Utilities for the LinHT handheld transceiver"
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
 # Our programs are GPL-3.0-or-later. Compiled in or built beside them: Doom
 # (GPL-2.0-or-later), Codec2-mod (LGPL-2.1-only), opus (BSD-3-Clause),
-# micro-ecc (BSD-2-Clause), CoreMark (Apache-2.0), GTCRN and m17sig.c (MIT),
+# micro-ecc (BSD-2-Clause), CoreMark (Apache-2.0), GTCRN, m17sig.c and ft8_lib (MIT),
 # the menu font (OFL-1.1), sha-2 and tinier-aes (Unlicense).
 LICENSE = "GPL-3.0-or-later & GPL-2.0-or-later & LGPL-2.1-only & BSD-3-Clause & BSD-2-Clause & Apache-2.0 & MIT & OFL-1.1 & Unlicense"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
@@ -12,6 +12,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://linht-m17/micro-ecc/LICENSE.txt;md5=5660ea7c0fedb3e43cd1bc79497cb8a7 \
                     file://linht-m17/sha-2/LICENSE.md;md5=7c2adbe2f5676dde19f7d5fb000756c9 \
                     file://linht-m17/tinier-aes/LICENSE;md5=d88e9e08385d2a17052dac348bde4bc1 \
+                    file://linht-ft8/ft8_lib/LICENSE;md5=e8aa82125220ad2d6c9e815f1484aa71 \
                     file://coremark/LICENSE.md;md5=0a18b17ae63deaa8a595035f668aebe1"
 
 SRC_URI = "gitsm://github.com/M17-Project/LinHT-utils.git;protocol=https;branch=main"
@@ -95,6 +96,15 @@ do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-sonde.c rs41.c rs41_dem.c -o linht-sonde \
          -lasound -lsx1255 -llinht-ctrl -lm
+
+    # linht-ft8: FT8 and FT4 (RADIO > FT8), receive only, started by linht-menu,
+    # with kgoba's ft8_lib (submodule, MIT) compiled in
+    cd ${S}/linht-ft8
+    F=ft8_lib
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -I$F \
+         linht-ft8.c usb.c ftx_rx.c $F/ft8/constants.c $F/ft8/crc.c $F/ft8/decode.c $F/ft8/encode.c \
+         $F/ft8/ldpc.c $F/ft8/message.c $F/ft8/text.c $F/common/monitor.c $F/fft/kiss_fft.c $F/fft/kiss_fftr.c \
+         -o linht-ft8 -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-m17: M17 voice and SMS, started by linht-menu in place of the flowgraph,
     # with Codec2-mod, Codec2-mod-neural (FARGAN, the neural voice, 3.3 MB), and
@@ -188,6 +198,7 @@ do_install() {
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
      install -m 0755 ${S}/linht-sonde/linht-sonde   ${D}${bindir}/
+     install -m 0755 ${S}/linht-ft8/linht-ft8       ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
      install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
