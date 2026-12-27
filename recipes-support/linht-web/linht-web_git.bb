@@ -11,7 +11,8 @@ SRCREV = "${AUTOREV}"
 S = "${WORKDIR}/git"
 
 DEPENDS = "go-native"
-RDEPENDS:${PN} = "systemd"
+# sqlite3: the channels and contacts
+RDEPENDS:${PN} = "systemd sqlite3"
 
 inherit systemd
 
