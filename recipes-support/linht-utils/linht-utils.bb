@@ -75,7 +75,7 @@ do_compile() {
     # linht-menu: the main menu
     cd ${S}/linht-menu
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Wno-unused-parameter -O2 \
-         menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ring.c racer.c racer_snd.c sms_edit.c -o linht-menu \
+         menu.c keypad.c spectrum.c sats.c fart.c demo.c extra.c render3d.c tonegen.c ring.c racer.c racer_snd.c sms_edit.c log.c -o linht-menu \
          -lt9 -lraylib -lsystemd -lsqlite3 -lsx1255 -llinht-ctrl -lpredict -lasound -lpthread -lm
 
     # linht-coremark: the CPU benchmark of EXTRA (submodule, unchanged), on one
