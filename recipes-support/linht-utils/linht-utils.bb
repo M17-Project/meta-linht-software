@@ -90,6 +90,12 @@ do_compile() {
          linht-tetra.c slots.c mod.c dem.c ../linht-m17/dsp.c ../nr/nr.c ../nr/gtcrn.c -o linht-tetra \
          -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
+    # linht-sonde: RS41 radiosondes (RADIO > RS41), receive only, started by linht-menu
+    cd ${S}/linht-sonde
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-sonde.c rs41.c rs41_dem.c -o linht-sonde \
+         -lasound -lsx1255 -llinht-ctrl -lm
+
     # linht-m17: M17 voice and SMS, started by linht-menu in place of the flowgraph,
     # with Codec2-mod, Codec2-mod-neural (FARGAN, the neural voice, 3.3 MB), and
     # for stream signatures micro-ecc and sha-2 (submodules) and m17sig.c,
@@ -181,6 +187,7 @@ do_install() {
      install -m 0755 ${S}/m17_fg/linht-m17-fg  ${D}${bindir}/
      install -m 0755 ${S}/linht-menu/linht-menu     ${D}${bindir}/
      install -m 0755 ${S}/linht-tetra/linht-tetra   ${D}${bindir}/
+     install -m 0755 ${S}/linht-sonde/linht-sonde   ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
      install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
