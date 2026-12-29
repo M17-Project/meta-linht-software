@@ -1,7 +1,7 @@
 SUMMARY = "Utilities for the LinHT handheld transceiver"
 HOMEPAGE = "https://github.com/M17-Project/LinHT-utils"
 # Our programs are GPL-3.0-or-later. Compiled in or built beside them: Doom
-# (GPL-2.0-or-later), Codec2-mod (LGPL-2.1-only), opus (BSD-3-Clause),
+# (GPL-2.0-or-later), Codec2-mod (LGPL-2.1-only), OpenACELP-neural (GPL-3.0-or-later), opus (BSD-3-Clause),
 # micro-ecc (BSD-2-Clause), CoreMark (Apache-2.0), GTCRN, m17sig.c and ft8_lib (MIT),
 # the menu font (OFL-1.1), sha-2 and tinier-aes (Unlicense).
 LICENSE = "GPL-3.0-or-later & GPL-2.0-or-later & LGPL-2.1-only & BSD-3-Clause & BSD-2-Clause & Apache-2.0 & MIT & OFL-1.1 & Unlicense"
@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://doom/doomgeneric/LICENSE;md5=b234ee4d69f5fce4486a80fdaf4a4263 \
                     file://linht-m17/codec2-mod/LICENSE;md5=1803fa9c2c3ce8cb06b4861d75310742 \
                     file://linht-m17/codec2-mod-neural/LICENSE;md5=1803fa9c2c3ce8cb06b4861d75310742 \
+                    file://linht-tetra/OpenACELP-neural/LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://linht-m17/micro-ecc/LICENSE.txt;md5=5660ea7c0fedb3e43cd1bc79497cb8a7 \
                     file://linht-m17/sha-2/LICENSE.md;md5=7c2adbe2f5676dde19f7d5fb000756c9 \
                     file://linht-m17/tinier-aes/LICENSE;md5=d88e9e08385d2a17052dac348bde4bc1 \
@@ -23,8 +24,9 @@ S = "${WORKDIR}/git"
 
 inherit systemd
 
-# libtetra and openacelp are static libraries: needed for the build only
-DEPENDS = "fftw flac libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 sqlite3 systemd libtetra openacelp rade"
+# libtetra is a static library: needed for the build only. OpenACELP comes
+# with OpenACELP-neural (submodule of linht-tetra), compiled in
+DEPENDS = "fftw flac libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 sqlite3 systemd libtetra rade"
 RDEPENDS:${PN} = "libflac bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
 
 # The postinst of this package enables and restarts every service of this
@@ -86,11 +88,21 @@ do_compile() {
          core_matrix.c core_state.c core_util.c posix/core_portme.c -o linht-coremark \
          -lpthread -lrt
 
-    # linht-tetra: TETRA TMO and DMO, started by linht-menu
+    # linht-tetra: TETRA TMO and DMO, started by linht-menu, with
+    # OpenACELP-neural (submodule, FARGAN, the neural voice, 16 kHz) and the
+    # OpenACELP and Opus FARGAN runtime it carries compiled in
     cd ${S}/linht-tetra
-    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
-         linht-tetra.c slots.c mod.c dem.c ../linht-m17/dsp.c ../nr/nr.c ../nr/gtcrn.c -o linht-tetra \
-         -ltetra -lopenacelp -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+    OAN=OpenACELP-neural
+    OA=$OAN/third_party/openacelp
+    ODNN=$OAN/third_party/opus/dnn
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu17 -DSUPPRESS_PERF_WARNINGS \
+         -I$OA/include -I$OAN/include -I$OA/src -I$OAN/src -I$OAN/model -I$OAN/third_party/opus -I$ODNN \
+         -I$OAN/third_party/opus/celt -I$OAN/third_party/opus/include \
+         linht-tetra.c slots.c mod.c dem.c ../linht-m17/dsp.c ../nr/nr.c ../nr/gtcrn.c \
+         $OA/src/oa_bits.c $OA/src/oa_dec.c $OA/src/oa_dsp.c $OA/src/oa_enc.c $OA/src/oa_tables_tetra.c \
+         $OAN/src/oafargan.c $OAN/src/tetra_feat.c $OAN/model/fargan_data.c \
+         $ODNN/fargan.c $ODNN/nnet.c $ODNN/nnet_default.c $ODNN/parse_lpcnet_weights.c -o linht-tetra \
+         -ltetra -lasound -lsx1255 -llinht-ctrl -lpthread -lm
 
     # linht-sonde: RS41 radiosondes (RADIO > RS41), receive only, started by linht-menu
     cd ${S}/linht-sonde
