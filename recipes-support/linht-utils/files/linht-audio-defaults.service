@@ -1,0 +1,19 @@
+[Unit]
+Description=LinHT mixer defaults (no stored mixer state yet)
+# only when alsactl has stored nothing: a new system, not every boot
+ConditionPathExists=!/var/lib/alsa/asound.state
+# after alsa-restore: with no state it sets the driver's defaults (alsactl
+# init). Started by sound.target, as alsa-restore is when the card comes, so
+# the two are in one transaction and the order holds (from multi-user.target
+# alsa-restore was not started yet, the order did not hold: DAC 87)
+After=alsa-restore.service sound.target
+# linht-volume-ctrl then sets the speaker level from the knob
+Before=linht-volume-ctrl.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/linht-audio-defaults.sh
+
+[Install]
+WantedBy=sound.target

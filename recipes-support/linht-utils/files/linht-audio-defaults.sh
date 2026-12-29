@@ -1,33 +1,12 @@
 #!/bin/sh
+# linht-audio-defaults: the codec's mixer as the LinHT needs it, when there is
+# no stored mixer state yet: at the first start of a new system, or after it
+# was removed. alsactl stores it, alsa-restore.service sets it at every boot
+# after that, and linht-volume-ctrl sets the speaker level from the knob. It
+# was steps 1 and 2 of the first-boot script, which rebooted the radio. No
+# screen, no reboot: the menu comes up as at any boot.
 set -e
 
-echo "Disable services during setup..."
-systemctl disable linht-zmq-proxy.service --now
-systemctl disable linht-volume-ctrl.service --now
-systemctl disable linht-menu.service --now
-
-echo "Running first-boot script..."
-# psplash and its systemd helper run until the boot has finished, which this
-# script never lets happen (it reboots at the end): their progress updates
-# would redraw the splash over the picture below. Stop both first, the splash
-# has nothing more to show. (The unit runs before linht-menu: the menu used
-# to start beside this script and switch the backlight off when it was
-# stopped, the picture was then drawn on a dark display.)
-systemctl stop psplash-systemd.service psplash-start.service 2>/dev/null || true
-# the screen of this script: "Preparing LinHT!" and each step with its name,
-# a bar and STEP/STEPS (linht-fbmsg, the menu's font, 26 characters fit),
-# the old picture if it cannot draw. Never a reason to stop: set -e is on.
-STEPS=6
-step() {
-    echo "Step $1/$STEPS: $2"
-    linht-fbmsg "$1" "$STEPS" "$2" 2>/dev/null || true
-}
-if ! linht-fbmsg 0 "$STEPS" "Starting" 2>/dev/null; then
-    fbi -d /dev/fb0 -a -t 2 -noverbose /usr/share/linht/images/preparing.png < /dev/null >&/dev/null 2>&1 || true
-fi
-
-echo "Setting up audio..."
-#
 # TLV320AIC3100. Only the mono class-D speaker output and the electret on
 # MIC1RP are wired; the headphone driver is unused and kept powered down.
 #
@@ -53,10 +32,7 @@ amix() { amixer -q -c AUDIO sset "$@"; }
 
 # The AUDIO card is registered by simple-audio-card, which can finish after
 # multi-user.target is reached, and this unit has no ordering against it. Wait
-# for the card instead of letting 'set -e' abort provisioning half way: the
-# services are disabled at the top of this script and ExecStartPost only runs
-# on success, so an abort here leaves a board with no GUI and no audio.
-step 1 "Waiting for the sound card"
+# for the card, 30 s at most.
 n=0
 until amixer -c AUDIO sget 'Speaker Analog' >/dev/null 2>&1; do
     n=$((n + 1))
@@ -66,8 +42,11 @@ until amixer -c AUDIO sget 'Speaker Analog' >/dev/null 2>&1; do
     fi
     sleep 0.5
 done
+# udev runs "alsactl restore" for each new card and, with no state stored,
+# alsactl sets the driver's defaults (DAC 87 among them): wait for it, or it
+# undoes what follows
+udevadm settle --timeout=10 || true
 
-step 2 "Setting up audio"
 # playback: DAC -> output mixer -> class-D speaker
 amix 'DAC' 127                          # 0.0 dB. +3 dB clips the flowgraph digitally
 amix 'DAC Left Input'  'Left Data'
@@ -120,42 +99,3 @@ amix 'ADC' 40 cap                       # 0.0 dB. 'cap', not 'on'
 amix 'Volume Soft Stepping' 'disabled'
 
 alsactl store
-
-# A U-Boot environment saved on eMMC survives reflashing and overrides the
-# compiled-in defaults, so set the boot settings explicitly
-step 3 "Setting up the bootloader"
-echo "Setting U-Boot environment..."
-set_uboot_env() {
-    if [ "$(fw_printenv -n "$1" 2>/dev/null)" != "$2" ]; then
-        fw_setenv "$1" "$2" || echo "WARN: could not set U-Boot $1"
-    fi
-}
-set_uboot_env bootdelay 0
-set_uboot_env bootlist "emmc_ul sd_ul"
-# quiet: the kernel and systemd do not write the boot messages to the serial
-# console (115200 baud, every message waited for). Kernel 1.8 -> 0.7 s,
-# linht-menu started 7.7 -> 5.0 s after the kernel (2026-12-06). dmesg and
-# the journal still have everything; drop quiet in U-Boot to watch a boot.
-set_uboot_env root_opt "rootwait rw quiet"
-
-step 4 "Disabling unused services"
-echo "Disable unused daemons..."
-# ofono (cellular modems), atd (at jobs) and rpcbind (NFS v2/v3 portmapper,
-# listens on port 111) come with the base package groups and nfs-client, and
-# nothing on the LinHT uses them. Disabled, not removed: an NFS mount by hand
-# can still start rpcbind.
-systemctl disable --now ofono.service atd.service rpcbind.service rpcbind.socket || true
-
-step 5 "Enabling radio services"
-echo "Enable services..."
-systemctl enable linht-zmq-proxy.service
-systemctl enable linht-volume-ctrl.service
-# the menu is the start screen
-systemctl enable linht-menu.service
-systemctl disable linht-first-boot.service
-
-echo "First-boot script completed, disabling service."
-step 6 "Done, rebooting"
-sleep 1
-
-reboot

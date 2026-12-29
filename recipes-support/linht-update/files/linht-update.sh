@@ -37,8 +37,9 @@
 # What the new system gets from the running one: the list in KEEP below.
 # /home is the data partition and the same for both slots, the containers of
 # Docker are there too (linht-docker-data). Everything else
-# is as in the image, also /etc. linht-first-boot runs on the first start of
-# the new system, as after a flash.
+# is as in the image, also /etc. The mixer state is not kept: at the first
+# start of the new system linht-audio-defaults sets the codec up again, as
+# after a flash.
 #
 # The new system is on trial (linht_try and linht_tries in U-Boot's
 # environment, boot.scr of linht-boot-script counts its starts). When it does
@@ -212,8 +213,8 @@ status() { echo "$*" > "$WORK/status"; }
 step() { echo; echo "== $*"; status "running $*"; }
 
 # The display of the radio. linht-fbmsg draws "Preparing LinHT! Please
-# wait... Rebooting when done!", a line of ours and a bar (LinHT-utils, as
-# linht-first-boot uses it). The menu owns the display and is stopped first,
+# wait... Rebooting when done!", a line of ours and a bar (LinHT-utils).
+# The menu owns the display and is stopped first,
 # which also ends what it started and switches the transmitter off (its
 # ExecStopPost). It may have dimmed the backlight to nothing: full on, with
 # the PWM the menu uses (LCD_PWM, channel 3 of 424e0000.pwm, period 50 us).

@@ -35,7 +35,7 @@ create_python_symlink() {
 # file, the block definitions and grc itself are the same.
 #
 # The .py files belong to no package: a package update that brings a new
-# .grc does not compile it (the first-boot script did not either). Run
+# .grc does not compile it. Run
 # "grcc <file>.grc" in /usr/share/linht/grc on the unit then.
 inherit qemu python3-dir
 DEPENDS += "qemu-native"
@@ -82,16 +82,17 @@ compile_flowgraphs() {
     rm -rf $tmp
 }
 
-# The first-boot setup is enabled in the image only, as "systemctl enable"
-# would do it. Not by the linht-utils package: its postinst runs again on
-# every package update, would enable and restart it, and the script reboots.
-# The unit disables itself when it has run.
-ROOTFS_POSTPROCESS_COMMAND += "enable_first_boot; "
+# No first-boot setup and no reboot after it: the image is ready as built.
+# The mixer defaults come from linht-audio-defaults.service (linht-utils) when
+# there is no stored mixer state, U-Boot's environment from its defaults
+# (meta-linht-hardware), and the daemons the radio does not use are not
+# started, as "systemctl disable" would leave them.
+ROOTFS_POSTPROCESS_COMMAND += "disable_unused_daemons; "
 
-enable_first_boot() {
-    install -d ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/multi-user.target.wants
-    ln -sf ${systemd_unitdir}/system/linht-first-boot.service \
-        ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/multi-user.target.wants/linht-first-boot.service
+disable_unused_daemons() {
+    for u in ofono.service atd.service rpcbind.service rpcbind.socket; do
+        find ${IMAGE_ROOTFS}${sysconfdir}/systemd/system -name "$u" -type l -delete
+    done
 }
 
 # Image features

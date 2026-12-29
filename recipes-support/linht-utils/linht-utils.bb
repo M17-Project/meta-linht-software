@@ -30,10 +30,9 @@ DEPENDS = "fftw flac libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib
 RDEPENDS:${PN} = "libflac bash curl libgpiod libpredict libsx1255 zeromq liblinht-ctrl alsa-lib raylib libm17 libm17-t9 python3-pyyaml python3-pyzmq python3-dbus freedoom rade"
 
 # The postinst of this package enables and restarts every service of this
-# list, also on each package update. So linht-first-boot.service is not in it:
-# restarted, its script would set up the radio again and reboot. linht-image
-# enables it in the image only.
-SYSTEMD_SERVICE:${PN} = "linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-keypad-dark.service"
+# list, also on each package update. linht-audio-defaults.service then does
+# nothing: it runs only while no mixer state is stored.
+SYSTEMD_SERVICE:${PN} = "linht-audio-defaults.service linht-volume-ctrl.service linht-zmq-proxy.service linht-menu.service linht-keypad-dark.service"
 SYSTEMD_AUTO_ENABLE = "enable"
 
 EXTRA_OEMAKE = ""
@@ -192,7 +191,7 @@ do_compile() {
          linht-cal.c ../linht-tetra/mod.c -o linht-cal \
          -lasound -lsx1255 -llinht-ctrl -lsystemd -lpthread -lm
 
-    # linht-fbmsg: the steps of linht-first-boot under its "preparing" picture
+    # linht-fbmsg: a message with a bar under a picture (linht-update)
     cd ${S}/linht-fbmsg
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
          linht-fbmsg.c -o linht-fbmsg
@@ -213,7 +212,7 @@ do_install() {
      install -d ${D}${localstatedir}/lib/linht
 
      # install script
-     install -Dm 0755 ${WORKDIR}/linht-first-boot.sh ${D}${bindir}/linht-first-boot.sh
+     install -Dm 0755 ${WORKDIR}/linht-audio-defaults.sh ${D}${bindir}/linht-audio-defaults.sh
 
      install -d ${D}${bindir}
 
@@ -250,7 +249,7 @@ do_install() {
 
      # Install systemd service files
      install -d ${D}${systemd_unitdir}/system
-     install -m 0644 ${WORKDIR}/linht-first-boot.service  ${D}${systemd_unitdir}/system/
+     install -m 0644 ${WORKDIR}/linht-audio-defaults.service ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-volume-ctrl.service ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-zmq-proxy.service   ${D}${systemd_unitdir}/system/
      # the service of the menu comes with the source
@@ -269,7 +268,7 @@ INSANE_SKIP:${PN} += "arch"
 
 FILES:${PN} += "/root/LinHT-utils \
                 ${nonarch_base_libdir}/firmware/linht-coremark-m33.fw \
-                ${systemd_unitdir}/system/linht-first-boot.service \
+                ${systemd_unitdir}/system/linht-audio-defaults.service \
                 ${systemd_unitdir}/system/linht-volume-ctrl.service \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
                 ${systemd_unitdir}/system/linht-menu.service \
@@ -277,7 +276,7 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-keypad-dark.service"               
 
 
-SRC_URI += "file://linht-first-boot.sh \
-            file://linht-first-boot.service \
+SRC_URI += "file://linht-audio-defaults.sh \
+            file://linht-audio-defaults.service \
             file://linht-volume-ctrl.service \
             file://linht-zmq-proxy.service"                                     
