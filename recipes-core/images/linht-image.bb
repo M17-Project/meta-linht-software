@@ -86,8 +86,10 @@ compile_flowgraphs() {
 # The mixer defaults come from linht-audio-defaults.service (linht-utils) when
 # there is no stored mixer state, U-Boot's environment from its defaults
 # (meta-linht-hardware), and the daemons the radio does not use are not
-# started, as "systemctl disable" would leave them.
-ROOTFS_POSTPROCESS_COMMAND += "disable_unused_daemons; "
+# started: 90-linht.preset (linht-utils) keeps systemd_preset_all from
+# enabling them, and this removes the links their packages made when they
+# were installed. :append, so it comes after systemd_preset_all.
+ROOTFS_POSTPROCESS_COMMAND:append = " disable_unused_daemons;"
 
 disable_unused_daemons() {
     for u in ofono.service atd.service rpcbind.service rpcbind.socket; do

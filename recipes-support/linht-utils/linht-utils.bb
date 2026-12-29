@@ -250,6 +250,7 @@ do_install() {
      # Install systemd service files
      install -d ${D}${systemd_unitdir}/system
      install -m 0644 ${WORKDIR}/linht-audio-defaults.service ${D}${systemd_unitdir}/system/
+     install -Dm 0644 ${WORKDIR}/90-linht.preset ${D}${systemd_unitdir}/system-preset/90-linht.preset
      install -m 0644 ${WORKDIR}/linht-volume-ctrl.service ${D}${systemd_unitdir}/system/
      install -m 0644 ${WORKDIR}/linht-zmq-proxy.service   ${D}${systemd_unitdir}/system/
      # the service of the menu comes with the source
@@ -269,6 +270,7 @@ INSANE_SKIP:${PN} += "arch"
 FILES:${PN} += "/root/LinHT-utils \
                 ${nonarch_base_libdir}/firmware/linht-coremark-m33.fw \
                 ${systemd_unitdir}/system/linht-audio-defaults.service \
+                ${systemd_unitdir}/system-preset/90-linht.preset \
                 ${systemd_unitdir}/system/linht-volume-ctrl.service \
                 ${systemd_unitdir}/system/linht-zmq-proxy.service \
                 ${systemd_unitdir}/system/linht-menu.service \
@@ -276,7 +278,8 @@ FILES:${PN} += "/root/LinHT-utils \
                 ${systemd_unitdir}/system/linht-keypad-dark.service"               
 
 
-SRC_URI += "file://linht-audio-defaults.sh \
+SRC_URI += "file://90-linht.preset \
+            file://linht-audio-defaults.sh \
             file://linht-audio-defaults.service \
             file://linht-volume-ctrl.service \
             file://linht-zmq-proxy.service"                                     

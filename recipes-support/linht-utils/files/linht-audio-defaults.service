@@ -1,7 +1,5 @@
 [Unit]
-Description=LinHT mixer defaults (no stored mixer state yet)
-# only when alsactl has stored nothing: a new system, not every boot
-ConditionPathExists=!/var/lib/alsa/asound.state
+Description=LinHT mixer defaults (none of the card AUDIO stored yet)
 # after alsa-restore: with no state it sets the driver's defaults (alsactl
 # init). Started by sound.target, as alsa-restore is when the card comes, so
 # the two are in one transaction and the order holds (from multi-user.target
@@ -11,6 +9,11 @@ After=alsa-restore.service sound.target
 Before=linht-volume-ctrl.service
 
 [Service]
+# only while the stored mixer state has nothing of the LinHT's card AUDIO:
+# a new system. The image has an asound.state of NXP's evaluation boards
+# (wm8962audio and others) from the BSP, so the file alone says nothing.
+# ExecCondition: exit 0 runs the service, 1 skips it without an error
+ExecCondition=/bin/sh -c '! grep -qs "^state\\.AUDIO " /var/lib/alsa/asound.state'
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/bin/linht-audio-defaults.sh

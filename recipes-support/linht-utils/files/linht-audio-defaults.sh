@@ -1,7 +1,8 @@
 #!/bin/sh
-# linht-audio-defaults: the codec's mixer as the LinHT needs it, when there is
-# no stored mixer state yet: at the first start of a new system, or after it
-# was removed. alsactl stores it, alsa-restore.service sets it at every boot
+# linht-audio-defaults: the codec's mixer as the LinHT needs it, when the
+# stored mixer state has nothing of the card AUDIO yet: at the first start of
+# a new system (its asound.state is NXP's, for other boards), or after it was
+# removed. alsactl stores it, alsa-restore.service sets it at every boot
 # after that, and linht-volume-ctrl sets the speaker level from the knob. It
 # was steps 1 and 2 of the first-boot script, which rebooted the radio. No
 # screen, no reboot: the menu comes up as at any boot.

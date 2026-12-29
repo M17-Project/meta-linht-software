@@ -1,0 +1,8 @@
+# The daemons of the image the LinHT does not use: not started. systemd takes
+# the first matching line of the preset files in the order of their names, so
+# these come before the "enable" lines of their own packages (98-*.preset),
+# and the image's systemd_preset_all does not enable them again.
+disable ofono.service
+disable atd.service
+disable rpcbind.service
+disable rpcbind.socket
