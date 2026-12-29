@@ -140,15 +140,19 @@ do_compile() {
 
     # linht-analog: FM, AM, USB and LSB, started by linht-menu, with the
     # filters and resamplers of linht-m17 and the TX correction (DC, DPD) of
-    # linht-tetra for SSB. From the same source a program per decoder mode,
-    # the same receiver, receive only: linht-dapnet, linht-aprs, linht-dmr,
-    # linht-ysf, linht-nxdn, linht-dstar, linht-dpmr
+    # linht-tetra for SSB. Its receiver is rx.c, which linht-digital shares
     cd ${S}/linht-analog
-    for p in analog dapnet aprs dmr ysf nxdn dstar dpmr; do
-        flag=""
-        [ $p = analog ] || flag="-DLINHT_$(echo $p | tr a-z A-Z)"
-        ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 $flag \
-             linht-analog.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-$p \
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 \
+         linht-analog.c rx.c ../linht-m17/dsp.c ../linht-tetra/mod.c ../nr/nr.c ../nr/gtcrn.c -o linht-analog \
+         -lasound -lsx1255 -llinht-ctrl -lpthread -lm
+
+    # linht-digital: a program per receive-only data and digital voice mode,
+    # linht-analog's receiver with that mode's decoder: linht-dapnet,
+    # linht-aprs, linht-dmr, linht-ysf, linht-nxdn, linht-dstar, linht-dpmr
+    cd ${S}/linht-digital
+    for p in dapnet aprs dmr ysf nxdn dstar dpmr; do
+        ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -O2 -std=gnu11 -DLINHT_$(echo $p | tr a-z A-Z) \
+             linht-digital.c ../linht-analog/rx.c ../linht-m17/dsp.c -o linht-$p \
              -lasound -lsx1255 -llinht-ctrl -lpthread -lm
     done
 
@@ -222,8 +226,9 @@ do_install() {
      install -m 0755 ${S}/linht-sonde/linht-sonde   ${D}${bindir}/
      install -m 0755 ${S}/linht-ft8/linht-ft8       ${D}${bindir}/
      install -m 0755 ${S}/linht-m17/linht-m17       ${D}${bindir}/
-     for p in analog dapnet aprs dmr ysf nxdn dstar dpmr; do
-         install -m 0755 ${S}/linht-analog/linht-$p ${D}${bindir}/
+     install -m 0755 ${S}/linht-analog/linht-analog ${D}${bindir}/
+     for p in dapnet aprs dmr ysf nxdn dstar dpmr; do
+         install -m 0755 ${S}/linht-digital/linht-$p ${D}${bindir}/
      done
      install -m 0755 ${S}/volume_ctrl/linht-volume-ctrl ${D}${bindir}/
      install -m 0755 ${S}/scripts/linht-screenshot ${D}${bindir}/
