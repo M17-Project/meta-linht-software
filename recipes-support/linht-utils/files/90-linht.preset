@@ -6,3 +6,5 @@ disable ofono.service
 disable atd.service
 disable rpcbind.service
 disable rpcbind.socket
+# the NFS client's status daemon: it starts rpcbind, and the LinHT mounts no NFS
+disable nfs-statd.service
