@@ -1,0 +1,19 @@
+[Unit]
+Description=LinHT: the USB network only over the USB cable
+Documentation=file:///usr/sbin/linht-usb-only
+# Before the network and the servers: linht-web and sshd let connections to
+# 10.17.17.17 in without a password, which is safe only with these rules.
+DefaultDependencies=no
+After=systemd-modules-load.service local-fs.target
+Before=network-pre.target sshd.socket linht-web.service shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/linht-usb-only start
+ExecStop=/usr/sbin/linht-usb-only stop
+
+[Install]
+WantedBy=sysinit.target

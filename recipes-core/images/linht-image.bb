@@ -135,6 +135,7 @@ IMAGE_INSTALL += "\
     linht-gnssd \
     rtc1-hctosys \
     linht-usb-gadget \
+    linht-usb-only \
     linht-share \
     linht-environment \
     evtest \
