@@ -92,7 +92,7 @@ compile_flowgraphs() {
 ROOTFS_POSTPROCESS_COMMAND:append = " disable_unused_daemons;"
 
 disable_unused_daemons() {
-    for u in ofono.service atd.service rpcbind.service rpcbind.socket nfs-statd.service; do
+    for u in ofono.service atd.service rpcbind.service rpcbind.socket nfs-statd.service syslogd.service syslog.service; do
         find ${IMAGE_ROOTFS}${sysconfdir}/systemd/system -name "$u" -type l -delete
     done
 }

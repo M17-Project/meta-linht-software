@@ -8,3 +8,6 @@ disable rpcbind.service
 disable rpcbind.socket
 # the NFS client's status daemon: it starts rpcbind, and the LinHT mounts no NFS
 disable nfs-statd.service
+# journald keeps all logs (on the eMMC), syslogd only a copy in RAM, and it
+# held up every shutdown by 90 s: it does not stop on SIGTERM then
+disable syslogd.service
