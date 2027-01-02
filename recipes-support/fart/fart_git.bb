@@ -16,8 +16,10 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 # enabled: the UI starts what it needs.
 
 # A fixed commit of master: the configuration below is made from the one in
-# FART. v2026.12.13 plus the profiles 14 and 15 and the decoder thread.
-SRCREV_fart = "1aac3e68058ddf21656e40d040112632c73f1e87"
+# FART. v2026.12.13 plus the profiles 14 and 15, the decoder thread, fewer
+# M33 wake-ups, the faster transmitter and the ACK filter ([mac] ack_filter,
+# the menu turns it on).
+SRCREV_fart = "140c342792c38eef0a6d9a5ea5703afcc8dff8c5"
 PV = "2026.12.13+git"
 
 # The LDPC code table is made from 3GPP TS 38.212 during the build. The
